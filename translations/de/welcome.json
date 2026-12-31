@@ -1,0 +1,23 @@
+{
+  "welcome": {
+    "dialogLabel": "Willkommen",
+    "firstStart": "Erster Start",
+    "stepIntro": "Das ist {product}",
+    "stepStart": "Los geht’s",
+    "earlyTitle": "Frühphase.",
+    "earlyText": "{product} wächst mit jeder Version. Wenn etwas fehlt oder hakt, klicke oben auf das „i“ und dann auf „Fehler melden“.",
+    "startTitle": "Womit möchtest du anfangen?",
+    "newProject": "Neues Projekt",
+    "newProjectHint": "Mit einer Skizze auf einer Ebene beginnen",
+    "openProject": "Öffnen oder importieren",
+    "openProjectHint": "Ein Projekt (.hcube) oder eine Datei aus einem anderen Programm",
+    "tour": "Kurze Tour",
+    "tourHint": "In sechs Schritten zeigt dir {product} die Oberfläche",
+    "dontShowAgain": "Beim nächsten Start nicht mehr anzeigen",
+    "stepFeatures": "Das kann diese Version",
+    "featuresTitle": "Das ist schon drin",
+    "featuresLead": "Klicke auf einen Bereich, um mehr zu sehen.",
+    "featuresTotal": "{entries} in {count} Bereichen",
+    "allFeatures": "Alle Funktionen anzeigen"
+  }
+}

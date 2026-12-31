@@ -1,0 +1,44 @@
+{
+  "engineWatch": {
+    "busy": {
+      "model": "Computing the model … {s} s",
+      "modelHint": "Cancel undoes the last change.",
+      "open": "Computing {name} … {s} s",
+      "openHint": "Cancel closes the document again; the file stays unchanged.",
+      "restoreHint": "Cancel stops the computation; the restored document stays open.",
+      "restoredHint": "Cancel stops the computation. The document stays as it is and is not computed again.",
+      "sketch": "Solving the sketch … {s} s",
+      "sketchHint": "Cancel discards the last change to the sketch.",
+      "other": "The engine is computing … {s} s",
+      "progressSteps": "Step {n} of {total}",
+      "progressBodies": "Body {n} of {total}",
+      "progressPairs": "Pair of bodies {n} of {total}",
+      "cancel": "Cancel",
+      "cancelling": "Cancelling …",
+      "cancellingTooltip": "Already cancelling.",
+      "restarted": "The computation could not be stopped at once; the engine was restarted."
+    },
+    "refused": {
+      "fileHeadline": "{name} was not opened: its computation does not finish",
+      "fileText": "The engine got stuck or crashed on this document twice ({what}) and was restarted each time. So that this does not happen again and again, {product} will not open exactly this state again in this session. Unchanged: the file on disk and the document that was open before. Remedy: open an older backup of the file. If a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, click “Report a bug”.",
+      "fileTextClosed": "The engine got stuck or crashed on this document twice ({what}) and was restarted each time. So that this does not happen again and again, {product} will not compute exactly this state again in this session; the document was closed again. Unchanged: the file on disk. Remedy: open an older backup of the file. If a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, click “Report a bug”.",
+      "fileHeadlineKept": "{name} is not computed: its computation does not finish",
+      "fileTextKept": "The engine got stuck or crashed on this document twice ({what}) and was restarted each time. So that this does not happen again and again, {product} will not compute exactly this state again in this session. The restored document stays open so that nothing is lost, but it shows no bodies; keep it with “Save as…”. Remedy: if a sketch has very many connected constraints (from about 2,000 on it gets very slow), split it into several sketches. If it is an ordinary file, click “Report a bug”.",
+      "changeHeadline": "Change not computed: its computation does not finish",
+      "changeText": "The engine got stuck or crashed on this state of the document twice ({what}) and was restarted each time. {product} will not compute exactly this state again in this session. Unchanged: your document with all steps before; nothing was saved. Remedy: undo the last change (Ctrl+Z) or change it; any other state is computed again.",
+      "sketchText": "The engine got stuck or crashed on this state of the sketch twice ({what}) and was restarted each time. {product} will not compute exactly this state again in this session. The change was not applied, the sketch is unchanged; nothing was saved. Remedy: try the change another way, for example with other values. If the sketch has very many connected constraints (from about 2,000 on it gets very slow), spread them over several sketches.",
+      "whatModel": "while computing the model",
+      "whatSketch": "while solving the sketch “{sketch}”",
+      "whatSketchUnnamed": "while solving the sketch"
+    },
+    "unreadable": {
+      "headline": "Model not shown: the engine could not read the document",
+      "text": "It was not calculated, the 3D view still shows the state before. Unchanged: your document with all steps; nothing was saved. What to do: undo the last change (Ctrl+Z) and report the error."
+    },
+    "tooLarge": {
+      "headline": "Model not shown: it is too large",
+      "answerText": "The engine computed the model, but the list of its faces, edges and corners is too large for the display: {actual}, allowed are {allowed}. The 3D view therefore still shows the state before. Unchanged: your document with all its steps; nothing was saved. Remedy: undo the last change (Ctrl+Z) or reduce the number of faces, for example with fewer copies in a pattern or fewer bodies.",
+      "requestText": "The document is too large for the engine: {actual}, allowed are {allowed}. It was not computed, the 3D view still shows the state before. Unchanged: your document with all its steps; nothing was saved. Remedy: undo the last change (Ctrl+Z) or split the document into several files."
+    }
+  }
+}

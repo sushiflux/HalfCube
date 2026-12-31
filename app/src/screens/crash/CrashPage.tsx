@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { devParams } from "../../dev/params.ts";
 import { currentVersion } from "../../version.ts";
+import pageTexts from "./crash-page.en.json" with { type: "json" };
 import "./crash.css";
 import { CrashCopy, CrashReportButton } from "./CrashReport.tsx";
 import { CrashScroll } from "./CrashScroll.tsx";
@@ -40,7 +41,7 @@ function useReport(error: Error, componentStack: string | undefined): { report: 
     const version = readVersion();
     const report: CrashReport = {
       name: error.name || "Error",
-      message: error.message || "(no message)",
+      message: error.message || pageTexts.noMessage,
       stack: error.stack,
       componentStack,
       environment: collectEnvironment(version.display, version.channel),
@@ -61,12 +62,9 @@ function CalmCrashPage({ report, text }: { report: CrashReport; text: string }) 
   return (
     <CrashScroll className="pcc pcc-calm" testId="crash-page">
       <div className="pcc-wrap">
-        <p className="pcc-kicker">Unexpected error</p>
-        <h1>Something went wrong</h1>
-        <p className="pcc-lead">
-          {branding.name} hit a problem it could not recover from and had to stop showing this screen. Reloading usually
-          helps. If it happens again, use “Report this error”: you see exactly what is sent before anything leaves your computer.
-        </p>
+        <p className="pcc-kicker">{pageTexts.kicker}</p>
+        <h1>{pageTexts.title}</h1>
+        <p className="pcc-lead">{pageTexts.lead.replaceAll("{product}", branding.name)}</p>
         <p className="pcc-message">
           {report.name}: {report.message}
         </p>
@@ -74,19 +72,19 @@ function CalmCrashPage({ report, text }: { report: CrashReport; text: string }) 
           <button type="button" className="pcc-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             {chevron}
             <span className="pcc-copy">
-              <span data-hidden={open ? "true" : "false"}>Show technical details</span>
-              <span data-hidden={open ? "false" : "true"}>Hide technical details</span>
+              <span data-hidden={open ? "true" : "false"}>{pageTexts.showDetails}</span>
+              <span data-hidden={open ? "false" : "true"}>{pageTexts.hideDetails}</span>
             </span>
           </button>
-          <CrashCopy getText={() => text} label="Copy details" />
+          <CrashCopy getText={() => text} label={pageTexts.copyDetails} />
           <CrashReportButton error={report} />
           <button type="button" className="pcc-btn pcc-btn-primary" onClick={() => location.reload()}>
-            Reload
+            {pageTexts.reload}
           </button>
         </div>
         {open ? (
           <div className="pcc-details">
-            <h2>Technical details</h2>
+            <h2>{pageTexts.detailsHeading}</h2>
             <pre>{text}</pre>
           </div>
         ) : null}

@@ -1,0 +1,14 @@
+{
+  "main": {
+    "context": {
+      "activeComponent": "Active component",
+      "single": "Single part, no other components",
+      "sketchEditing": "Sketch being edited",
+      "onPlane": "Plane {plane}",
+      "onFace": "on face of {body}",
+      "onConstruction": "on construction plane {name}",
+      "onSystem": "on {plane} of {name}",
+      "pickPlaneKey": "Esc"
+    }
+  }
+}

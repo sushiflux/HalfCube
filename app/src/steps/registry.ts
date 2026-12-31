@@ -7,7 +7,7 @@
 // being there: this file collects steps/*/index.ts, so a new kind needs no change to a shared file. The UI side of a kind (the hook that
 // runs its dialog) is a second, separate module of the same folder, steps/<kind>/ui.tsx, collected by ui-registry.ts: this file stays
 // light enough for the document and tree code to import.
-// The kind's texts are two more files, i18n/de/<kind>.ts and i18n/en/<kind>.ts (steps.<kind>.* in the catalogue, see i18n/core.ts).
+// The kind's texts are one more file per language, translations/<language>/steps/<kind>.json (steps.<kind>.* in the catalogue).
 //
 // Code that runs outside the bundler (the end-to-end specs and the desktop process load some app modules directly in Node) must not
 // import this file: import.meta.glob exists only under Vite and Vitest. The document layer (document/) therefore keeps its own rules for the

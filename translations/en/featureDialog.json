@@ -1,0 +1,82 @@
+{
+  "featureDialog": {
+    "cancel": "Cancel",
+    "confirm": "OK",
+    "chosenCount": "{n} selected",
+    "clear": "Clear",
+    "clearTip": "Clear the selection",
+    "lost": "Reference lost",
+    "ambiguous": "Ambiguous",
+    "lostTip": "What was chosen no longer exists.",
+    "bodyRemoved": "The body “{body}” was removed by {step} and is no longer there at this point of the timeline. Choose again or change the earlier step.",
+    "bodyUsedUp": "The body “{body}” was used up by {step} and is no longer there at this point of the timeline. Choose again or change the earlier step.",
+    "repick": "Choose again",
+    "repickTip": "Choose again in the view",
+    "kind": {
+      "profile": "Profile",
+      "face": "Face",
+      "edge": "Edge",
+      "body": "Body",
+      "axis": "Axis",
+      "plane": "Plane",
+      "point": "Point",
+      "vertex": "Corner",
+      "curve": "Curve"
+    },
+    "newComponent": {
+      "label": "As a new component",
+      "name": "Name of the new component",
+      "tip": "The new body gets a component of its own below the active one",
+      "notNewBody": "Only with “New body”: the other results change a body that already lies in a component.",
+      "notCopy": "Only with “Copy instead of move”: without a copy there is no new body.",
+      "editing": "Only for a new step. What is already there can be moved to another component in the browser tree.",
+      "tooDeep": "There is no level left below the active component. Activate one further up.",
+      "hint": "The component is made below “{parent}”, with the step and the sketches only it needs.",
+      "hintPieces": "The pieces split off go to the component; it is made below “{parent}”.",
+      "nameEmpty": "Give the component a name.",
+      "nameTooLong": "The name of the component is too long. It can have at most {max} characters.",
+      "nameControl": "The name of the component has a character that is not allowed.",
+      "nameDuplicate": "There is already a component with this name below “{parent}”."
+    },
+    "targets": {
+      "label": "Target body",
+      "labelJoin": "Body to join to",
+      "labelMany": "Bodies it acts on",
+      "none": "There is no body yet that this could be applied to.",
+      "invalidNone": "Choose at least one body."
+    },
+    "limit": {
+      "computing": "Computing the maximum …",
+      "open": "max. not known yet",
+      "unknown": "max. not determined",
+      "timeLimit": "time limit reached",
+      "none": "no value possible",
+      "unbounded": "No maximum up to {bound}",
+      "max": "max. {value}",
+      "min": "min. {value}",
+      "maxTip": "Sets the largest value found that the geometry allows ({value}), rounded down to the display precision, never up. A smaller value can still fail at a special place; the preview then names the reason.",
+      "minTip": "Sets the smallest value found that the geometry allows ({value}), rounded to the display precision, never beyond it. A larger value can still fail at a special place; the preview then names the reason.",
+      "edge": "Edge {n} limits",
+      "face": "Face {n} limits",
+      "anyEdge": "an edge limits",
+      "anyFace": "a face limits",
+      "markHere": "the limit is here",
+      "markOver": "this is where it fails",
+      "tooLarge": "Too large: {value}, at most {max} possible.",
+      "tooSmall": "Too small: {value}, at least {min} possible.",
+      "inSet": "Set {n}: {text}",
+      "slider": "Set {name} with the slider"
+    },
+    "sets": {
+      "add": "Add another set",
+      "remove": "Remove set"
+    },
+    "operation": {
+      "label": "Result",
+      "newBody": "New body",
+      "join": "Join",
+      "cut": "Cut",
+      "intersect": "Intersect"
+    }
+  }
+}

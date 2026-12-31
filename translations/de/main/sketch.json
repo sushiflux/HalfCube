@@ -1,0 +1,8 @@
+{
+  "main": {
+    "sketch": {
+      "autoFinishedOne": "Skizze beendet. Eine Abhängigkeit automatisch gesetzt.",
+      "autoFinishedMany": "Skizze beendet. {count} Abhängigkeiten automatisch gesetzt."
+    }
+  }
+}

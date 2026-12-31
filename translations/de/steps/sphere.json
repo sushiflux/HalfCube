@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "sphere": {
+      "title": "Kugel",
+      "toolLabel": "Kugel",
+      "toolTip": "Kugel: eine Kugel, deren Mitte auf einer Ebene oder ebenen Fläche liegt",
+      "dialogLabel": "Kugel",
+      "close": "Fenster „Kugel“ schließen",
+      "stepName": "Kugel{n}"
+    }
+  }
+}

@@ -1,5 +1,5 @@
 // What the sketch editor refuses before it asks the engine for the two constraints that join several elements (curvature, polygon): each
-// refusal has its code (the sentences are in de/sketch/invalid.ts and en/sketch/invalid.ts). The same sentences are what a command or a
+// refusal has its code (the sentences are in translations/{de,en}/sketch.json). The same sentences are what a command or a
 // script gets back through sketch.constraint.add.
 import { describe, expect, it } from "vitest";
 import type { ConstraintKind, SketchData } from "../../../app/src/document/types.ts";

@@ -32,8 +32,8 @@ The Windows installer of HalfCube: one file, `HalfCube-Setup-<version>-<channel>
 Build it with `scripts/build-installer.ps1` (local build into `_build/installer/`). `vpk` is a local .NET tool from
 `.config/dotnet-tools.json`: run `dotnet tool restore` once, nothing is installed globally.
 
-The texts of the setup are data files: `setup/Localization/de.json` (the source) and `en.json`, every other language in
-`translations/<id>/setup.json`. All are embedded at build time; a missing text is English. `translations/offered.generated.json` says which
+The texts of the setup are data files: `translations/<id>/setup.json` for every language, German (the source) and English
+included. All are embedded at build time; a missing text of another language is English. `translations/offered.generated.json` says which
 languages can be chosen. `npm run check:setup-layout` builds the setup and checks every page in every language that has texts, without a window.
 
 Setup options for tests: `--headless` (no window), `--install-dir`, `--appdata`, `--localappdata` (where the session folder and the data folder with the films are looked for), `--lang <id>`, `--light`/`--dark`,

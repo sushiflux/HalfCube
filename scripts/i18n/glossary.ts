@@ -5,7 +5,7 @@ import { glossaryPath, updateGlossary } from "./glossary-file.ts";
 import { readSource } from "./source.ts";
 
 const check = process.argv.includes("--check");
-const source = await readSource();
+const source = readSource();
 for (const language of translatedLanguages) {
   if (!updateGlossary(language, source, check)) continue;
   if (check) {

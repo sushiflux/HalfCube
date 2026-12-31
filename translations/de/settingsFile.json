@@ -1,0 +1,8 @@
+{
+  "settingsFile": {
+    "damagedTitle": "Die Einstellungen ließen sich nicht lesen",
+    "damagedText": "Die Einstellungsdatei war beschädigt. {product} hat sie als „{name}“ im selben Ordner aufbewahrt und mit den Standardeinstellungen neu begonnen. Stelle deine Einstellungen im Einstellungsdialog neu ein.",
+    "unsavedTitle": "Einstellungen werden nicht gespeichert",
+    "unsavedText": "{product} kann die Einstellungsdatei nicht öffnen oder nicht beschreiben, zum Beispiel weil der Speicherplatz fehlt oder der Ordner gesperrt ist. Deine Einstellungen gelten bis zum Beenden, danach sind Änderungen verloren. Die Meldung unten nennt den Grund."
+  }
+}

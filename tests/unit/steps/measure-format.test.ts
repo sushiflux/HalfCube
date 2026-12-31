@@ -9,13 +9,16 @@ import type { DocumentSettings } from "../../../app/src/document/types.ts";
 import type { MeasuredItem, MeasureResult } from "../../../app/src/engine/generated/protocol.ts";
 import { makeState } from "../../../app/src/i18n/core.ts";
 import { i18n } from "../../../app/src/i18n/runtime.ts";
-import measureDe from "../../../app/src/i18n/de/measure.ts";
-import measureEn from "../../../app/src/i18n/en/measure.ts";
+import germanFile from "../../../translations/de/steps/measure.json" with { type: "json" };
+import englishFile from "../../../translations/en/steps/measure.json" with { type: "json" };
 import { drawingOf } from "../../../app/src/steps/measure/draw.ts";
 import { angleText, copyText, itemRows, lengthText, viewOf, type MeasureFormat } from "../../../app/src/steps/measure/format.ts";
 import { resolvePick, type MeasureWorld, type Subject } from "../../../app/src/steps/measure/pick.ts";
 import type { MeasureState } from "../../../app/src/steps/measure/session.ts";
 import type { EntityRef, SketchData } from "../../../app/src/viewport/types.ts";
+
+const measureDe = germanFile.steps.measure;
+const measureEn = englishFile.steps.measure;
 
 afterAll(() => i18n.setLanguage("de"));
 

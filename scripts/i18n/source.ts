@@ -1,14 +1,12 @@
-// The texts a translation has to cover, read from the files on disk: the catalogue of the window (app/src/i18n/de and en), the names of the material
-// library and the texts of the setup. German is the source, English goes along as the second reading and as what a missing text falls back to.
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { withPieces, type Pieces } from "../../app/src/i18n/merge.ts";
+// The texts a translation has to cover, read from the files on disk: the catalogue of the window (translations/de and en), the names of the material
+// library. The texts of the setup are a file of the catalogue (setup.json) like any other. German is the source, English goes along as the second reading and as what a missing text falls back to.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ContentLanguage } from "../../app/src/i18n/registry.ts";
-import type { CoreMessages } from "../../app/src/i18n/types.ts";
+import { readDataFiles } from "./files.ts";
+import { fileOfKey, repoRoot } from "./places.ts";
 
-export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-export const translationsDir = join(repoRoot, "translations");
+export { fileOfKey, repoRoot, translationsDir } from "./places.ts";
 
 export interface SourceText {
   de: string;
@@ -17,17 +15,6 @@ export interface SourceText {
 
 /** Every text by its full key ("steps.extrude.title", "library.materials.pla", "setup.install.windowTitle"), in the order of the German files. */
 export type SourceTexts = ReadonlyMap<string, SourceText>;
-
-/** The areas whose groups have a file of their own (steps/extrude.json); every other area is one file (sketch.json). */
-const SPLIT_AREAS: ReadonlySet<string> = new Set(["main", "steps"]);
-
-/** The data file of a language a key belongs in, relative to translations/<id>/. Only the key decides, so two people never meet in one file by accident. */
-export function fileOfKey(key: string): string {
-  const [area = "", group = "", ...rest] = key.split(".");
-  if (!SPLIT_AREAS.has(area)) return `${area}.json`;
-  // A text that stands directly in a split area has no group.
-  return rest.length === 0 ? `${area}/general.json` : `${area}/${group}.json`;
-}
 
 type Tree = { [key: string]: string | Tree };
 
@@ -38,26 +25,18 @@ export function flatten(node: unknown, prefix: string, into: Map<string, string>
   return into;
 }
 
-async function folder(dir: string): Promise<Record<string, unknown>> {
-  const found: Record<string, unknown> = {};
-  for (const name of readdirSync(dir).filter((n) => n.endsWith(".ts")).sort()) {
-    const file = join(dir, name);
-    found[relative(repoRoot, file).replaceAll("\\", "/")] = ((await import(pathToFileURL(file).href)) as { default: unknown }).default;
+/** The texts of the data files (the window's and the setup's), in the order of the files and of the keys in them. */
+function catalogue(language: ContentLanguage): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const file of readDataFiles(language)) {
+    const name = `translations/${language}/${file.name}`;
+    if (file.problems.length > 0) throw new Error(`${name} ${file.problems[0]}`);
+    for (const [key, text] of file.texts) {
+      if (typeof text !== "string") throw new Error(`${name}: ${key} is no text.`);
+      out.set(key, text);
+    }
   }
-  return found;
-}
-
-async function catalogue(language: ContentLanguage): Promise<unknown> {
-  const dir = join(repoRoot, "app", "src", "i18n");
-  const core = (await import(pathToFileURL(join(dir, `${language}.ts`)).href)) as Record<ContentLanguage, CoreMessages>;
-  const pieces: Pieces = {
-    steps: await folder(join(dir, language)),
-    sketch: await folder(join(dir, language, "sketch")),
-    main: await folder(join(dir, language, "main")),
-    commands: await folder(join(dir, language, "commands")),
-    problem: await folder(join(dir, language, "problem")),
-  };
-  return withPieces(core[language], pieces);
+  return out;
 }
 
 const json = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
@@ -73,14 +52,13 @@ function library(language: ContentLanguage): Tree {
   return { materials: names(file.materials), appearances: names(file.appearances) };
 }
 
-async function textsOf(language: ContentLanguage): Promise<Map<string, string>> {
-  const out = flatten(await catalogue(language), "", new Map());
-  flatten(library(language), "library", out);
-  return flatten(json(join(repoRoot, "installer", "setup", "Localization", `${language}.json`)), "setup", out);
+function textsOf(language: ContentLanguage): Map<string, string> {
+  const out = catalogue(language);
+  return flatten(library(language), "library", out);
 }
 
-export async function readSource(): Promise<SourceTexts> {
-  const [de, en] = await Promise.all([textsOf("de"), textsOf("en")]);
+export function readSource(): SourceTexts {
+  const [de, en] = [textsOf("de"), textsOf("en")];
   const out = new Map<string, SourceText>();
   for (const [key, text] of de) {
     const english = en.get(key);

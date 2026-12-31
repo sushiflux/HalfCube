@@ -1,0 +1,375 @@
+{
+  "files": {
+    "menu": {
+      "label": "File",
+      "aria": "File menu",
+      "new": "New",
+      "open": "Open…",
+      "save": "Save",
+      "saveAs": "Save as…",
+      "shortcutNew": "Ctrl+N",
+      "shortcutOpen": "Ctrl+O",
+      "shortcutSave": "Ctrl+S",
+      "shortcutSaveAs": "Ctrl+Shift+S"
+    },
+    "tab": {
+      "unsaved": "Unsaved changes"
+    },
+    "when": {
+      "today": "today, {time}",
+      "yesterday": "yesterday, {time}",
+      "other": "{date}, {time}",
+      "sinceWithAgo": "{when} ({ago})"
+    },
+    "nativeDialog": {
+      "openTitle": "Open project",
+      "saveTitle": "Save project",
+      "filterName": "{product} project",
+      "partTitle": "Part from a file: choose the file",
+      "importFilterName": "STEP, IGES, 3MF, STL, OBJ",
+      "importProjectFilterName": "{product} project, STEP, IGES, 3MF, STL, OBJ"
+    },
+    "import": {
+      "bodyName": "Body {n}",
+      "colourName": "Colour {hex}",
+      "report": {
+        "title": "{name} imported",
+        "components": "Components from the file: {count}, with their names and their structure.",
+        "repeated": "Parts and assemblies that occur several times, further places: {count}. Each is a component of its own with its own bodies; changing one does not change the others.",
+        "repeatedEqual": "Parts and assemblies that occur several times, further places: {count}. They are equal parts; what you change on one applies to all equal ones.",
+        "folded": "Nested too deeply (at most {max} levels): {count} components were joined with the one above them. All their bodies are there.",
+        "flattened": "Components in the file: {count}. Their bodies are in their places; the structure is not taken over, because you chose so.",
+        "skipped": "Left out: {count} shapes that are no bodies (open faces, curves or points).",
+        "otherFiles": "References to other files: {count}. They are not read along; if parts are missing because of that, please import them one by one.",
+        "sewn": "Joined from single faces into bodies: {names}. The faces themselves are unchanged.",
+        "invalid": "Faults in the geometry as it is in the file: {names}. Nothing was repaired; steps on these bodies may fail.",
+        "open": "Not closed (no volume): {names}."
+      }
+    },
+    "save": {
+      "title": "Save changes to {name}?",
+      "sinceSave": "You have made changes since the last save ({time}).",
+      "neverSaved": "You have made changes that are not in any file yet.",
+      "lost": "If you do not save, they are lost. This cannot be undone.",
+      "thenClose": "Then {product} closes.",
+      "thenNew": "Then a new document is created.",
+      "thenOpen": "Then you choose the file to open.",
+      "thenRestore": "Then the restored document opens.",
+      "discard": "Don’t save",
+      "confirm": "Save"
+    },
+    "lock": {
+      "title": "{name} is already open",
+      "intro": "The file is open in another {product} session right now:",
+      "file": "File",
+      "user": "Opened by",
+      "host": "Computer",
+      "self": "You, in another {product} program on this computer",
+      "other": "Someone else, or on another computer",
+      "since": "Since",
+      "unknown": "unknown",
+      "warnOpen": "If you open it anyway, both sides can save and overwrite each other’s changes. This only makes sense if the lock is stale, for example because {product} crashed there.",
+      "warnSave": "If you save anyway, you overwrite the file that is open there, and its changes can be lost. This only makes sense if the lock is stale, for example because {product} crashed there.",
+      "forceOpen": "Open anyway",
+      "forceSave": "Save anyway"
+    },
+    "recovery": {
+      "title": "{product} did not close properly",
+      "introOne": "There is an automatic backup of one document with changes that had not been saved. Restore it to carry on working.",
+      "introMany": "There are automatic backups of {count} documents with changes that had not been saved. Restore them to carry on working.",
+      "autosaved": "Backed up automatically: {time}",
+      "savedFile": "Saved file: {time}",
+      "neverSaved": "Never saved",
+      "fileMissing": "The saved file no longer exists; the document comes back as “Untitled”.",
+      "fileChanged": "The saved file was changed since the backup was made.",
+      "oneWindow": "One document is open in this window. The other backups are kept and offered again at the next start.",
+      "restore": "Restore",
+      "discard": "Discard",
+      "discardTitle": "Discard backup?",
+      "discardText": "The automatic backup of “{name}” is deleted. Its unsaved changes are lost for good. This cannot be undone.",
+      "note": "Discarding deletes the backup for good. If you do not decide now, it is kept and {product} asks again at the next start.",
+      "later": "Decide later",
+      "restoreNewest": "Restore newest"
+    },
+    "saving": {
+      "title": "Saving {name} … {s} s",
+      "waits": "The file is saved after that."
+    },
+    "notice": {
+      "close": "Close",
+      "lockUnavailableTitle": "Lock file could not be created",
+      "lockUnavailableText": "No lock file could be created next to {name} (read-only folder or network share). You can keep editing and saving the file, but others who open it at the same time are not warned.",
+      "autosaveTitle": "Automatic backup not possible",
+      "autosaveText": "The automatic backup of {name} failed. Your document is unchanged in the program; save it with {shortcut} so nothing is lost. {product} will try the backup again later.",
+      "autosaveTooLongTitle": "The document is too large to save",
+      "autosaveTooLongText": "The sketches and steps of {name} need {actual}; a project file holds at most {allowed}. The last changes are therefore neither backed up automatically, nor can they be saved. Delete steps you no longer need, or undo the last changes. {product} will try the backup again later.",
+      "commandBusyTitle": "{action} is not possible right now",
+      "commandBusyText": "{action} was not run because another change is still in progress, for example an open dimension field. Finish the input with Enter or Esc and try again. The document is unchanged.",
+      "commandFailedTitle": "{action} was not run",
+      "commandFailedText": "{action} could not be run. The document is unchanged. The message below names the reason.",
+      "repairedTitle": "Some characters in names were replaced",
+      "repairedText": "Special characters in the backup were damaged, for example half an emoji. “�” now stands in their place. Everything else is unchanged. Change the names if you like.",
+      "lostPicturesTitle": "Some pictures are missing",
+      "lostPicturesText": "These pictures were already gone when the backup was written. Affected: {appearances}. Everything else is restored. Choose the picture or the surface again if you want it back.",
+      "restoreOriginalTitle": "The saved file could not be linked",
+      "restoreOriginalText": "The document is restored but no longer belongs to a file. Save it with “Save as…”."
+    },
+    "problem": {
+      "closeButton": "Close",
+      "file": "File",
+      "systemCode": "System code",
+      "systemText": "System message",
+      "engineMessage": "Engine message",
+      "fileFormat": "File format of the file",
+      "supportedFormat": "Highest readable file format",
+      "writtenBy": "Written by",
+      "limit": "Limit",
+      "found": "Found",
+      "allowed": "Allowed",
+      "e001": {
+        "headline": "{name} could not be read",
+        "text": "The file could not be read. Check that it still exists, that you may read it and that no other program locks it. Nothing was changed."
+      },
+      "e002": {
+        "headline": "{name} is too large",
+        "text": "The file is {size}; {product} opens files up to {max}. Nothing was changed."
+      },
+      "e003": {
+        "headline": "{name} is not a {product} project file",
+        "text": "{product} recognises its files by their content, not by their extension. This file does not have the expected structure. Nothing was changed.",
+        "textPart": "A part from a file needs a {product} project file (.hcube). This file is not one. Nothing was changed."
+      },
+      "e004": {
+        "headline": "{name} is damaged",
+        "text": "The file is a {product} project, but it was cut off or altered, or its content does not match its checksum or the document format. It was not opened and stays unchanged. Restore it from a backup."
+      },
+      "e005": {
+        "headline": "{name} comes from a newer {product} version",
+        "text": "The file has file format {fileFormat}; this version of {product} reads file formats up to {supported}{writtenBy}. Update {product} to open the file. It was not opened and stays unchanged.",
+        "writtenBy": " (written by {version})"
+      },
+      "e006": {
+        "headline": "{name} was refused",
+        "textStructure": "The file is built in a way {product} does not read. This protects you from files that could do harm on purpose or through an error. It was not opened and stays unchanged.",
+        "textLimit": "The file exceeds a limit: {what}, found {actual}, allowed {allowed}. It was not opened and stays unchanged."
+      },
+      "e010": {
+        "headline": "{name} could not be saved: no space left",
+        "text": "There is not enough free space on the target drive. The previous file is unchanged and your changes are still in the program. Free some space or choose “Save as…” on another drive."
+      },
+      "e011": {
+        "headline": "{name} could not be saved: no permission to write",
+        "text": "You may not write at this location (the file, folder or drive is read-only). The previous file is unchanged and your changes are still in the program. Choose “Save as…” for another location."
+      },
+      "e012": {
+        "headline": "{name} could not be saved: file name or path not valid",
+        "text": "The file name or path is not valid or too long, or the folder no longer exists. Your changes are still in the program. Choose “Save as…” with another name or location."
+      },
+      "e013": {
+        "headline": "{name} could not be saved: file in use",
+        "text": "Another program has the file open or locked, also after several tries. The previous file is unchanged and your changes are still in the program. Close the other program and save again."
+      },
+      "e014": {
+        "headline": "{name} could not be saved",
+        "text": "The system refused to write. The previous file is unchanged and your changes are still in the program. Try again or choose “Save as…” for another location."
+      },
+      "e008": {
+        "headline": "{name} is no mesh file",
+        "text": "Files ending in .stl or .obj can be inserted. The file was not read and nothing was changed."
+      },
+      "e009": {
+        "headline": "{name} cannot be imported",
+        "text": "By its content the file is neither STEP, IGES, 3MF, STL or OBJ nor a {product} project, whatever its extension says. Nothing was changed."
+      },
+      "e017": {
+        "headline": "{name} could not be imported",
+        "text": "The engine could not read the file: it is damaged, empty or holds something {product} does not read. Nothing was changed. The exact reason is under “Technical details”.",
+        "textOtherFiles": "The file holds no bodies itself and only refers to other files. These are not read along; please import them one by one. Nothing was changed.",
+        "textLimit": "The file exceeds a limit: {what} is {actual}, {allowed} are allowed. Nothing was changed."
+      },
+      "e018": {
+        "headline": "The file was not imported",
+        "text": "Together with the document's mesh files the project file would be too large. Nothing was changed."
+      },
+      "e019": {
+        "headline": "{name} was not inserted",
+        "text": "With the content of the file the document could not be computed. Nothing was changed. The exact reason is under “Technical details”.",
+        "textLimit": "Together with the content of the file the document would go beyond a limit: {what}, then {actual}, allowed {allowed}. Nothing was changed.",
+        "textDepth": "The components would then lie {actual} levels deep, allowed are {allowed}. Choose a component that lies higher. Nothing was changed.",
+        "textMaterials": "The document would then have {actual} materials, allowed are {allowed}. Nothing was changed.",
+        "textAppearances": "The document would then have {actual} appearances, allowed are {allowed}. Nothing was changed.",
+        "textLamps": "The document would then have {actual} lamps, allowed are {allowed}. Nothing was changed.",
+        "textLightGroups": "The document would then have {actual} light groups, allowed are {allowed}. Nothing was changed."
+      },
+      "e015": {
+        "headlinePicture": "{name} could not be saved: a picture is missing",
+        "textPicture": "A picture of the appearance {appearances} is no longer in the program; without it, the picture would be lost in the saved file. Nothing was written. Choose the picture in the appearance again or take it out, then save again.",
+        "headlineSurroundings": "{name} could not be saved: your own light is missing",
+        "textSurroundings": "The 360° picture “{picture}” is no longer in the program; without it, it would be lost in the saved file. Nothing was written. Load it again in the render workspace or choose one of the moods, then save again.",
+        "headlineMesh": "{name} could not be saved: a mesh file is missing",
+        "textMesh": "The mesh file of {steps} is no longer in the program; without it the mesh would be lost in the saved file. Nothing was written. Open the step and choose the file again, or delete the step, and then save again.",
+        "headlineLimit": "{name} could not be saved: the document is too large",
+        "textHistory": "The sketches and steps of the document need {actual}; a project file holds at most {allowed}. {product} could not open a larger file again. Nothing was written: the previous file is unchanged and your changes are still in the program. Delete steps you no longer need, or undo the last changes, and then save again.",
+        "textLimit": "The document exceeds a limit: {what}, found {actual}, allowed {allowed}. {product} could not open the file again. Nothing was written: the previous file is unchanged and your changes are still in the program. Make the document smaller and then save again.",
+        "headline": "{name} could not be saved: the engine could not pack the document",
+        "text": "Nothing was written, the previous file is unchanged and your changes are still in the program. Try again; if that does not help, restart {product} and report the error."
+      },
+      "e016": {
+        "headline": "{name} could not be opened: the engine did not read the file",
+        "text": "The engine is not running or did not answer. The file was not changed. Wait until the engine is ready and open the file again."
+      },
+      "e020": {
+        "headline": "Automatic backup failed",
+        "text": "No space left, no permission to write or another error in the backup folder."
+      },
+      "e021": {
+        "headline": "Recovery failed",
+        "text": "The backup could not be read, restored or deleted. It is kept where possible."
+      },
+      "e030": {
+        "headline": "Lock file could not be created",
+        "text": "Others who open this file at the same time are not warned."
+      }
+    },
+    "netSurface": {
+      "e005": {
+        "headline": "No connection to Poly Haven",
+        "text": "Check the internet connection and try again. Everything on your PC works as always."
+      },
+      "e006": {
+        "headline": "Poly Haven does not answer as expected",
+        "text": "The service is busy or cannot be reached right now. Try again later. Everything you have downloaded stays in the project."
+      },
+      "e007": {
+        "headline": "Poly Haven answers in an unknown form",
+        "text": "The service has changed, and this version of {product} no longer understands it. Check for an update. Everything you have downloaded stays in the project."
+      },
+      "e008": {
+        "headline": "A picture arrived damaged",
+        "text": "The checksum is wrong. Nothing was changed. Click the surface again."
+      },
+      "e009": {
+        "headline": "The answer of Poly Haven is too large",
+        "text": "{product} stopped the download. Nothing was changed. Choose another surface."
+      },
+      "e010": {
+        "headline": "That did not work",
+        "text": "An error occurred in {product}. Nothing was changed. Copy the message and report the error."
+      },
+      "e011": {
+        "headline": "A great deal was requested just now",
+        "text": "{product} is taking a short break so as not to overload Poly Haven. Nothing was changed. Try again in a minute."
+      }
+    },
+    "surfacePicture": {
+      "e001": {
+        "headline": "{name} is not a picture that can be used",
+        "text": "Surfaces take pictures in PNG and JPEG format. Nothing was changed. Save the picture in one of these formats and choose it again."
+      },
+      "e002": {
+        "headline": "{name} is too large",
+        "text": "The picture is beyond a limit: {what} ({actual}, allowed are {allowed}). Nothing was changed. Make the picture smaller and choose it again, or take out pictures that are no longer needed."
+      },
+      "e003": {
+        "headline": "{name} is damaged",
+        "text": "The picture cannot be read. Nothing was changed. Open it in an image editor, save it again and choose it once more."
+      },
+      "projectFull": {
+        "headline": "{name} no longer fits into the project",
+        "text": "The files in the project would take {actual} together, allowed are {allowed}. Nothing was changed. Use a smaller picture, or remove imported parts, meshes, surfaces or rendered pictures that are no longer needed."
+      }
+    },
+    "lightPicture": {
+      "e001": {
+        "headline": "{name} is not a 360° picture",
+        "text": "360° photos with the extension .hdr or .exr can be used as light. By its extension or its content, this file is neither. Nothing was changed."
+      },
+      "e002": {
+        "headline": "{name} cannot be read like this",
+        "text": "{reason} Nothing was changed. Save the picture again in an image editor, as .hdr or as a plain .exr with ZIP, and choose it once more."
+      },
+      "why": {
+        "deep": "The file has values at several depths (deep EXR).",
+        "parts": "The file contains several pictures.",
+        "channels": "Red, green and blue are not stored in the file the way light needs them.",
+        "compression": "The file is packed in a way {product} does not read (DWA).",
+        "colors": "The colours of the file are not stored as red, green and blue.",
+        "layout": "The structure of the file is not supported.",
+        "cube": "The file contains the six sides of a cube instead of a 360° picture."
+      },
+      "e003": {
+        "headline": "{name} is too large",
+        "textBytes": "The file has {actual}, allowed are {allowed}. Nothing was changed. Save the picture smaller: at a width of 4096 pixels the light looks just the same.",
+        "textPixels": "The picture is {actual} pixels wide, allowed are {allowed}. Nothing was changed. Save the picture smaller: at a width of 4096 pixels the light looks just the same.",
+        "headlineSmall": "{name} is too small",
+        "textSmall": "The picture is only {actual} pixels wide, at least {allowed} are needed. Nothing was changed. Use a larger picture."
+      },
+      "e004": {
+        "headline": "{name} does not have the shape of a 360° picture",
+        "text": "The picture is {width} × {height} pixels. A 360° picture shows everything around the camera and is twice as wide as it is high. Nothing was changed. Use a picture of this shape."
+      },
+      "e005": {
+        "headline": "{name} is damaged",
+        "text": "The picture cannot be read. Nothing was changed. Download or copy the file again and then choose it once more."
+      },
+      "e006": {
+        "headline": "{name} could not be read",
+        "text": "Reading took too long or broke off. Nothing was changed. Close other large programs and try again, or use a smaller picture."
+      }
+    },
+    "limit": {
+      "fileBytes": "size of the file",
+      "entries": "number of entries in the container",
+      "manifestBytes": "size of the manifest file",
+      "historyBytes": "size of the history file",
+      "thumbnailBytes": "size of the thumbnail",
+      "thumbnailPixels": "width or height of the thumbnail",
+      "pictureCount": "number of rendered pictures",
+      "pictureBytes": "size of a rendered picture",
+      "picturesBytes": "size of all rendered pictures together",
+      "picturePixels": "width or height of a rendered picture",
+      "surfacePictures": "number of different pictures on surfaces",
+      "surfacePictureBytes": "size of the file of a picture on a surface",
+      "surfacePicturesBytes": "size of all pictures on surfaces together",
+      "surfacePictureSide": "width or height of a picture on a surface",
+      "surfacePixels": "pixels of all pictures on surfaces together",
+      "unpackedBytes": "total size after unpacking",
+      "compressionRatio": "compression ratio of an entry",
+      "jsonDepth": "nesting depth of the JSON texts",
+      "entryNameBytes": "length of an entry name",
+      "modelExtent": "length or coordinate of the model (absolute value)",
+      "sketchConstraints": "number of constraints, dimensions and pattern equations of a sketch",
+      "sketchGeometry": "number of points, curves and text outline segments of a sketch",
+      "projectedGeometry": "number of projected points, lines, circles and arcs of a sketch",
+      "patternInstances": "number of places of a pattern in a sketch",
+      "patternValues": "number of values the patterns of a sketch copy",
+      "solverGroup": "size of the largest connected group of a sketch for the solver",
+      "curveCuts": "number of places where the curves of a sketch cut each other or would meet when extended",
+      "meshBytes": "size of a mesh file",
+      "meshTriangles": "number of triangles of a mesh file",
+      "interferencePairs": "number of pairs of bodies that could overlap",
+      "exportBytes": "size of an exported file",
+      "cadBytes": "size of a STEP or IGES file",
+      "shapeBytes": "size of the shape file of a base step",
+      "importBodies": "number of bodies of an imported file",
+      "importFaces": "number of faces of all bodies of an imported file",
+      "importComponents": "number of assemblies and parts, every place counts",
+      "assemblyDepth": "nesting depth of the assemblies of an imported file",
+      "solverGroupHint": "The solver would take very long for a connected group this large. Split the sketch, or remove constraints that tie its parts together (such as constraints on copies of a pattern).",
+      "patternValuesNone": "With this source the sketch has no room left for a copy (each place copies {perPlace} values, at most {max} per sketch).",
+      "patternValuesPlaces": "The patterns of this sketch copy too many values: with this source, at most {places} places fit (each place copies {perPlace} values, at most {max} per sketch). Make the pattern smaller or spread it over several sketches."
+    },
+    "units": {
+      "mm": "Millimetre",
+      "cm": "Centimetre",
+      "m": "Metre",
+      "in": "Inch",
+      "ft": "Foot",
+      "shortMm": "mm",
+      "shortCm": "cm",
+      "shortM": "m",
+      "shortIn": "in",
+      "shortFt": "ft"
+    }
+  }
+}

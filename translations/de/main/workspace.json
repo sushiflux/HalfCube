@@ -1,0 +1,28 @@
+{
+  "main": {
+    "workspace": {
+      "label": "Arbeitsbereich",
+      "buttonTip": "Arbeitsbereich: {name}",
+      "design": "Konstruktion",
+      "designHint": "Skizzieren und Teile bauen",
+      "animation": "Animation",
+      "animationHint": "Teile in Bewegung zeigen",
+      "render": "Rendern",
+      "renderHint": "Ein Bild wie ein Foto machen",
+      "drawing": "Zeichnung",
+      "drawingHint": "Ein Blatt mit Maßen zum Weitergeben",
+      "locked": "Geht in der Konstruktion",
+      "lockedSketch": "Erst die Skizze beenden",
+      "lockedCommand": "Erst den Befehl bestätigen oder abbrechen",
+      "tabMove": "Bewegen",
+      "groupTemplates": "Vorlagen",
+      "groupAdd": "Dazu",
+      "timeline": "Zeitleiste der Animation",
+      "timelineEmpty": "Klick ein Teil an und bewege es, oder nimm eine Vorlage.",
+      "keyScope": "Animation",
+      "keyScopeTip": "Gilt in der Animation",
+      "keyGroup": "Animation",
+      "keyPlay": "Abspielen oder anhalten"
+    }
+  }
+}

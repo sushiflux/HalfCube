@@ -1,0 +1,36 @@
+{
+  "main": {
+    "timeline": {
+      "label": "Timeline",
+      "empty": "No steps yet. The first step is made by the sketch.",
+      "expand": "Show the steps of sketch “{name}”",
+      "collapse": "Hide the steps of sketch “{name}”",
+      "position": "Position: step {current} of {total}",
+      "stepFailed": "{name}: step failed",
+      "stepWarning": "{name}: step with a warning",
+      "draft": "{name} (in progress)",
+      "subLine": "Line",
+      "subConstruction": "Construction line",
+      "subRectangle": "Rectangle",
+      "subCircle": "Circle",
+      "subConstructionNamed": "{name} (construction)",
+      "constraints": {
+        "coincident": "Coincident",
+        "pointOnCurve": "Point on curve",
+        "horizontal": "Horizontal",
+        "vertical": "Vertical",
+        "parallel": "Parallel",
+        "perpendicular": "Perpendicular",
+        "equal": "Equal",
+        "fix": "Fixed",
+        "tangent": "Tangent",
+        "midpoint": "Midpoint",
+        "concentric": "Concentric",
+        "collinear": "Collinear",
+        "symmetric": "Symmetric",
+        "curvature": "Curvature",
+        "polygon": "Polygon"
+      }
+    }
+  }
+}

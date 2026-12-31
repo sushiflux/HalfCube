@@ -1,0 +1,6 @@
+{
+  "app": {
+    "notAvailableTitle": "Noch nicht verfügbar",
+    "notAvailableOpen": "Dateien öffnen geht in dieser Ansicht nicht, weil hier kein Dateidienst läuft (eine Beispielansicht ohne Engine). Im Programm öffnet dieser Knopf eine .hcube-Datei."
+  }
+}

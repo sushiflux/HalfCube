@@ -1,0 +1,14 @@
+{
+  "main": {
+    "context": {
+      "activeComponent": "Aktive Komponente",
+      "single": "Einzelteil, keine weiteren Komponenten",
+      "sketchEditing": "Skizze in Bearbeitung",
+      "onPlane": "Ebene {plane}",
+      "onFace": "auf Fläche von {body}",
+      "onConstruction": "auf Konstruktionsebene {name}",
+      "onSystem": "auf {plane} von {name}",
+      "pickPlaneKey": "Esc"
+    }
+  }
+}

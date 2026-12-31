@@ -7,8 +7,6 @@
 // protocol at 1280 x 800 CSS pixels and scale 2, theme "Präzision", light, the program in the language of the manual, made-up demo
 // parts only (tests/e2e/support/manual-parts.ts: part B, built through the window once per language and then opened as a stored document).
 import type { Locator, Page } from "@playwright/test";
-import { de } from "../../../app/src/i18n/de.ts";
-import { en } from "../../../app/src/i18n/en.ts";
 import { displayEntries } from "../../../app/src/screens/main/nav-menu-model.ts";
 import { expect, test } from "../support/fixtures.ts";
 import {
@@ -17,8 +15,9 @@ import {
 } from "../support/manual-shots.ts";
 import { buildPartA, buildPartB } from "../support/manual-parts.ts";
 import { openTool } from "../support/tools.ts";
+import { programTexts } from "../support/program-texts.ts";
 
-const catalogue = { de, en } as const;
+const catalogue = programTexts;
 
 const viewBox = async (page: Page) => (await page.getByTestId("viewport-host").boundingBox())!;
 

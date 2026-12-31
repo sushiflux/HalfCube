@@ -50,8 +50,7 @@
     <!-- Geist and Geist Mono (SIL Open Font License 1.1, Resources\fonts\OFL.txt), registered for this process only -->
     <EmbeddedResource Include="Resources\fonts\*.ttf" LogicalName="font-%(Filename).ttf" />
     <EmbeddedResource Include="Resources\fonts\OFL.txt" LogicalName="OFL.txt" />
-    <!-- The texts: German and English here, every other language from the data files of the program (an unfinished one is inside but cannot be chosen) -->
-    <EmbeddedResource Include="Localization\*.json" LogicalName="texts-%(Filename).json" />
+    <!-- The texts of every language from the data files of the program (an unfinished one is inside but cannot be chosen) -->
     <EmbeddedResource Include="..\..\translations\**\setup.json" LogicalName="texts-%(RecursiveDir)setup.json" Link="Localization\%(RecursiveDir)setup.json" />
     <EmbeddedResource Include="..\..\translations\languages.json" LogicalName="languages.json" Link="Localization\languages.json" />
     <EmbeddedResource Include="..\..\translations\offered.generated.json" LogicalName="offered.json" Link="Localization\offered.json" />

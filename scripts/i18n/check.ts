@@ -43,8 +43,8 @@ function list(findings: readonly Finding[]): void {
   if (hints > 0 && !withHints) console.log(`  ${hints} hints (--hints lists them)`);
 }
 
-async function run(): Promise<number> {
-  const source = await readSource();
+function run(): number {
+  const source = readSource();
   const files = filesOfSource(source);
   const asked = valuesOf("--lang").map(languageArg);
   const areas = valuesOf("--area").map((a) => `${a.replace(/\.json$/, "")}.json`);
@@ -83,7 +83,7 @@ async function run(): Promise<number> {
 }
 
 try {
-  process.exitCode = await run();
+  process.exitCode = run();
 } catch (error) {
   console.error((error as Error).message);
   process.exitCode = 1;

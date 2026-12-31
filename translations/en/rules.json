@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "required": "Required: please enter a value.",
+    "tooShort": "Too short: {current} of at least {min} characters.",
+    "tooLong": "Too long: {current} of at most {max} characters.",
+    "mismatch": "The entries do not match.",
+    "invalidFormat": "Invalid format: {expected}",
+    "notANumber": "Not a number: please enter a number like 12.5.",
+    "outOfRange": "Out of range: {value} is not between {min} and {max}."
+  }
+}

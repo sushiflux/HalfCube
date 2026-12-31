@@ -13,6 +13,8 @@ import { repoRoot } from "../../config/build-info.ts";
 /** Folders (relative to the repository root) whose source files are scanned. */
 const scannedRoots = ["app/src", "desktop/src", "config", "installer/app", "installer/setup", "engine/src", "protocol/generate.mjs", "scripts", "vite.config.ts", "vite.desktop.config.ts"];
 const scannedExtensions = [".ts", ".tsx", ".mjs", ".cjs", ".cs", ".cpp", ".hpp", ".ps1", ".sh", ".css", ".html"];
+/** Data files whose words the user reads; the other JSON files there are documents, material data and generated lists. */
+const textData = /^(app|desktop)\/src\/(?!demo\/examples\/|engine\/|document\/|materials\/(library|surfaces\/surfaces)\.json).*\.json$/;
 const skippedFolders = new Set(["node_modules", "_build", "_deps", "bin", "obj", ".git"]);
 
 /** Files that hold the name by design or are produced from another source. Each entry says why. */
@@ -119,7 +121,7 @@ function scannedFiles(): Array<{ file: string; text: string }> {
   const files: Array<{ file: string; text: string }> = [];
   for (const root of scannedRoots) {
     for (const file of walk(root)) {
-      if (!scannedExtensions.some((ext) => file.endsWith(ext))) continue;
+      if (!scannedExtensions.some((ext) => file.endsWith(ext)) && !textData.test(file)) continue;
       if (skippedFiles.some((s) => s.path.test(file))) continue;
       files.push({ file, text: readFileSync(join(repoRoot, file), "utf8") });
     }
@@ -146,6 +148,12 @@ describe("the product name in code", () => {
     for (const { token, why } of allowedTokens) {
       expect(code.some((line) => new RegExp(token.source).test(line)), `allowed token matches nothing: ${token} (${why})`).toBe(true);
     }
+  });
+
+  it("reads the text data beside the code", () => {
+    const files = scannedFiles().map(({ file }) => file);
+    expect(files).toContain("app/src/screens/crash/crash-page.en.json");
+    expect(files).toContain("app/src/demo/texts.de.json");
   });
 
   it("skips only files that exist or are produced by a known generator", () => {

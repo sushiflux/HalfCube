@@ -708,7 +708,7 @@ An entry is two files, and a crash between them must not leave a mismatched pair
 
 ## 3.16 All HC-FILE error codes
 
-The page shows every error as a problem dialog or a quiet notice with the code, the file name and a copyable text. The mapping is in `app/src/files/problem.ts`, the texts under `files.problem.eNNN` in `app/src/i18n/de.ts` and `en.ts`.
+The page shows every error as a problem dialog or a quiet notice with the code, the file name and a copyable text. The mapping is in `app/src/files/problem.ts`, the texts under `files.problem.eNNN` in `translations/{de,en}/files.json`.
 
 | Code | Meaning | Source |
 |---|---|---|
@@ -1448,7 +1448,7 @@ app/src/steps/<kind>/
   index.ts    default-exports the descriptor (defineStep)
   ui.tsx      default-exports the UI module (defineStepUi)
   …           command, dialog, form, messages of the kind
-app/src/i18n/de/<kind>.ts, app/src/i18n/en/<kind>.ts
+translations/de/steps/<kind>.json, translations/en/steps/<kind>.json
 ```
 
 `registry.ts` collects `steps/*/index.ts` with `import.meta.glob`; the folder is found by being there. The collection is made on first use, not when the file loads (the modules of the folders import code that imports `registry.ts` again). The list is sorted by `type` and does not depend on the order of the files. Two descriptors with the same `type`, or a module without a descriptor, stop with a message that names the type or the file.
@@ -1477,7 +1477,7 @@ For a kind whose folder does not exist (a document of a newer version), `stepFor
 
 ## 10.3 Texts
 
-The texts of a kind are in `app/src/i18n/de/<kind>.ts` and `en/<kind>.ts`; the file is named like the kind and exports the texts as default. `i18n/core.ts` collects both folders with `import.meta.glob` and hangs them into the catalogue as `steps.<kind>.*`. The German file extends the interface `StepMessages` (`declare module "../types.ts" { interface StepMessages { <kind>: typeof <kind> } }`); the English one is typed against the shape of the German with `StepTexts<"<kind>">`, so the languages cannot drift apart. The folder also holds modules that are no step kind (`timeline.ts`: the texts for editing the timeline, chapter 14); only the file name as key counts.
+The texts of a kind are in `translations/de/steps/<kind>.json` and `translations/en/steps/<kind>.json`, under their full key (`steps.<kind>.*`). No code is needed for that: the files are found by being there, and `npm run texts` takes new keys into the type (60.3). A text missing in one of the two languages fails the type check. Under `steps.*` there are also groups that are no step kind (`steps/timeline.json`: the texts for editing the timeline, chapter 14); only the key counts.
 
 ## 10.4 Why the document level stays per kind
 
@@ -1848,7 +1848,7 @@ The order in which a kind comes into being (example: `revolve`). Every item name
 4. **Document level.** The rules of the kind that must also run without the bundler stand in one file, `app/src/document/kinds/revolve.ts` (`defineKind`, 10.4): `refs`, `operation`, `fieldSigns`, `plainLengths`, `problems`. It is entered by hand in the table `KIND_RULES` in `kinds/index.ts`; without the entry the compiler does not accept the kind. The document check, the lengths and the formula fields take the rules from there. The guard test (10.4) must stay green.
 5. **App folder.** `app/src/steps/revolve/index.ts` with `defineStepFromRules("revolve", glyph, { … })` (`app/src/steps/from-rules.ts`): which bodies the step makes, reads and changes and which earlier steps it needs is answered by the rules from item 4; the file supplies only what the kind has beyond that: `toolbar`, `defaults`, `defineCommands`, a `label` of its own if needed. Whoever has to differ from the rules takes `defineStep<RevolveFeature>({ … })` (10.1) with all fields. The symbol is a file under `app/src/ui/glyphs/` (one set of symbols per file, names from the file itself) or an entry in `glyph-data.ts`; self-drawn, isometric, lines neutral, only the changed part coloured.
 6. **UI module.** `app/src/steps/revolve/ui.tsx` with `defineStepUi` (10.2): start from toolbar, selection and key, choice in the view, preview, a dialog from the frame (`FeatureDialog` with `FieldSpec`s, 12.1), Esc with `useEscapeToCancel`, one undo step at OK. For the state "reference lost" a `lost` in the selection field and `repick` in the `StepCommandUi`.
-7. **Texts.** `app/src/i18n/de/revolve.ts` and `en/revolve.ts` (10.3) with all words of the kind, also the messages of the problems it can raise. The keys stand under `steps.revolve.*`.
+7. **Texts.** `translations/de/steps/revolve.json` and `translations/en/steps/revolve.json` (10.3) with all words of the kind, also the messages of the problems it can raise. The keys stand under `steps.revolve.*`.
 8. **Toolbar.** The `toolbar` entry in the descriptor (12.2) with `repeatable` (mandatory: `true` if the Space bar may repeat the command, chapter 16); if the kind is still listed in `screens/main/toolbar/planned.ts` (only tools that do not exist yet stand there; today only Fillet), the entry moves into the descriptor and is deleted there.
 9. **Timeline and tree.** Nothing, if the kind fills in the fields of the descriptor. How a kind gets by without the places that are still tied to Extrude is shown in 10.5 (`<kind>-start.ts`).
 10. **Editing.** Delete, suppress, roll back and rename work through `needs` and the fields of the descriptor (chapter 14); the kind needs no code of its own for that.
@@ -2095,7 +2095,7 @@ A shape is a `ShapeModule` in `app/src/model/sketch-shapes/<shape>.ts` (11.1). F
 - **`RemovalHook.fate(element, removed, points)`** answers `"keep"`, `"remove"` or `{ replace, remove? }` (the element changed, plus ids that go along). `RemovalHook.together(sketch, removed)` names, before the first pass, ids that have to go along with the named ones because elements built alike must fall alike. The spline hook (`spline.ts`) uses it: a mirror or pattern of a spline loses the same point at the same place in all copies, otherwise the engine would find copy and source built differently. The pattern hook (`pattern.ts`) turns the deletion of a copy into suppressing its whole instance (`suppressed`, the other copies of the instance go with it) and lets the pattern fall only with a source or its centre; the copies of the other instances stay ordinary elements.
 - **Copies after a formula (`layPatternCopies`).** If the spacing, direction or angle of a pattern follows a formula, a parameter changes the numbers of the pattern without the points of the document moving. The solver, however, starts at the points it is sent and would find sources and copies equally wrong. So `layPatternCopies` (`model/sketch-relations.ts`) puts every copy at the image of its source by the current numbers before sending (copies within `SAME_PLACE_MM` stay; a solved document, a drag and a fresh pattern come back as the same object; suppressed places and a pattern that lacks a number stay). `forEngine` (`model/engine-input.ts`) calls it for `model.sync` (every sketch of the timeline) and `sketch.solve`, before `withoutFormulas`. When a sketch is opened (`SketchEditorImpl.open`, `sketch-editor.ts`), the app then shows the solved result (`applySolved`), not the points as the document holds them. This solved state is in the field `shown` while the document still holds the older points (after a parameter change; otherwise `null`). `workBasis()` returns `shown ?? basis`: every edit, every drag and every measurement starts from what the user sees. Opening alone does not change the document and costs no undo step; only the first change writes the solved sketch into the document. Test: `tests/unit/model/sketch-pattern-formulas.test.ts`.
 - **`ShapeModule.normalize`** takes `Normalizer`s (`model/sketch-normalize.ts`): rules that bring every sketch into its normal form after every change and return the same object when there is nothing to do. Built in are `emptyLists` (never write empty optional lists, 18.4) and `forms`. The spline sets `startTangent` and `endTangent` to `"free"` when a tangent holds the end, and takes them back when not; the mark `"cut"` of a trimmed end it leaves alone (24.4).
-- **`Invalid`** (`model/sketch-shape.ts`) is the refusal of an input. Its message is English (commands and logs read it). If it has a **`code`** (`InvalidCode`), the interface words it itself: `reject-model.ts` takes `sketch.reject.invalidCode.<code>` instead of the message. `INVALID_CODES` (`model/sketch-shape.ts`) is the list of all codes with the names of the numbers their text names (whole numbers only: a length would need the document unit and the decimal separator of the language, so sentences about lengths name no number). `InvalidCode` and `InvalidParams` are derived from it, and `new Invalid(message, code, numbers)` is typed so that a code does not compile without its numbers. The texts are in `i18n/de/sketch/invalid.ts` and `i18n/en/sketch/invalid.ts` (`reject.invalidCode.<code>`); the English file is typed against the German one, a missing text breaks the type check. A sentence says what is wrong with the input and what to do; **what the user was making is in the title** (`sketch.reject.<tool>Title`, for example “Ellipse not applied”, “Cannot mirror”; `reject-model.ts`). A dimension and a formula keep the general title (“This change is not possible”). Every refusal without a code appears with its English message behind “This change is not possible” (`HC-SKETCH-INVALID`); that is allowed only where only a command or a script gets to (checks of units, signs and ids that tools and fields settle before). The source-text test `tests/unit/model/invalid-codes.test.ts` reads `app/src` and fails when a new `new Invalid(…)` or a hand-built refusal outcome (`reason: "invalid"`) has no code and is not in `COMMAND_ONLY` with a reason; an entry there that no longer exists fails it too. It also checks that every code has a German and an English text (with exactly the numbers the code names) and that the dialog (`rejectText`) shows the sentence under the title of what the user made.
+- **`Invalid`** (`model/sketch-shape.ts`) is the refusal of an input. Its message is English (commands and logs read it). If it has a **`code`** (`InvalidCode`), the interface words it itself: `reject-model.ts` takes `sketch.reject.invalidCode.<code>` instead of the message. `INVALID_CODES` (`model/sketch-shape.ts`) is the list of all codes with the names of the numbers their text names (whole numbers only: a length would need the document unit and the decimal separator of the language, so sentences about lengths name no number). `InvalidCode` and `InvalidParams` are derived from it, and `new Invalid(message, code, numbers)` is typed so that a code does not compile without its numbers. The texts are in `translations/{de,en}/sketch.json` (`sketch.reject.invalidCode.<code>`); a text missing in one language breaks the type check, and so does a code without a text or a text without a code (a type line in `tests/unit/model/invalid-codes.test.ts`). A sentence says what is wrong with the input and what to do; **what the user was making is in the title** (`sketch.reject.<tool>Title`, for example “Ellipse not applied”, “Cannot mirror”; `reject-model.ts`). A dimension and a formula keep the general title (“This change is not possible”). Every refusal without a code appears with its English message behind “This change is not possible” (`HC-SKETCH-INVALID`); that is allowed only where only a command or a script gets to (checks of units, signs and ids that tools and fields settle before). The source-text test `tests/unit/model/invalid-codes.test.ts` reads `app/src` and fails when a new `new Invalid(…)` or a hand-built refusal outcome (`reason: "invalid"`) has no code and is not in `COMMAND_ONLY` with a reason; an entry there that no longer exists fails it too. It also checks that every code has a German and an English text (with exactly the numbers the code names) and that the dialog (`rejectText`) shows the sentence under the title of what the user made.
 
 ## 20.2 The drawing tools
 
@@ -2122,7 +2122,7 @@ A field of the kind `count` (`TypedFields`, `screens/sketch/typed-fields.ts`) re
 
 `app/src/fonts/` makes outlines from text, font and weight: `load.ts` loads the two shipped variable WOFF2 files at program start, `outline.ts` makes the outlines from the line with fontkit (version 3, MIT) and `font.layout` (the kerning and ligatures of the font included), `flatten.ts` turns them into polylines for the preview. The weight is the axis `wght` (100 to 900). The height is that of the capital letters (`capHeight`). The coordinates keep five decimals. A height with a formula is refused by the shape `text` (`sketch-shapes/text.ts`): stored outlines follow no parameter. After `textOutline`, `text-form.ts` checks the limits: width plus position at most `MAX_MODEL_EXTENT_MM`, points, curves and outline segments at most `MAX_SKETCH_GEOMETRY`. fontkit stands with its dependencies in the list of third-party components (`third_party/notices.sources.json`, `npm run check:notices`).
 
-**Texts per package.** The texts of the sketch tools are not in `de.ts` and `en.ts` but per package in `app/src/i18n/de/sketch/<package>.ts` and `en/sketch/<package>.ts` (`draw-lines`, `draw-arcs`, `draw-curves`, `relations`, `text`). A file enters its type from its own file into `SketchMessages` (`declare module "../../types.ts"`), the English file is typed against it (`SketchTexts<"draw-lines">`). `mergeSketchTexts` (`i18n/core.ts`) merges them under `sketch.*` and aborts for a text that two files or the core set.
+**Texts per package.** The texts of all sketch tools are in `translations/de/sketch.json` and `translations/en/sketch.json` under `sketch.*`. Every package adds keys of its own there; `npm run texts` names a key that stands twice in a file (60.3).
 
 ## 20.6 Snap points, curvature comb and tests of the app
 
@@ -2435,7 +2435,7 @@ The `edit` layer catches `Invalid` as an "invalid" result and a `RangeError` of 
 | `{ ok: false, reason: "engine", error }` | The engine did not answer. |
 | `{ ok: false, reason: "invalid", message, code?, params?, binding?, malformed? }` | The change itself is not possible. `code` and `params` for a refusal the interface words in the user's language; `message` stays English. `binding` when formulas are the reason. `malformed` when the input itself was faulty. |
 
-**Refusals (`Invalid`).** `new Invalid(englishMessage, "code", { name })` (`model/sketch-shape.ts`). The codes are in `INVALID_CODES` with the names of the numbers their text carries (`{name}` for `moveBound`, `scaleFormula`, `modifyFormulaInUse`: the name the user sees, such as `d3`), the texts in `i18n/{de,en}/sketch/invalid.ts` as `sketch.reject.invalidCode.<code>`. The test `tests/unit/model/invalid-codes.test.ts` reads the source: a `new Invalid(…)` without a code is allowed only where only a command or a script can get to it, and every such place is listed there with a reason.
+**Refusals (`Invalid`).** `new Invalid(englishMessage, "code", { name })` (`model/sketch-shape.ts`). The codes are in `INVALID_CODES` with the names of the numbers their text carries (`{name}` for `moveBound`, `scaleFormula`, `modifyFormulaInUse`: the name the user sees, such as `d3`), the texts in `translations/{de,en}/sketch.json` as `sketch.reject.invalidCode.<code>`. The test `tests/unit/model/invalid-codes.test.ts` reads the source: a `new Invalid(…)` without a code is allowed only where only a command or a script can get to it, and every such place is listed there with a reason.
 
 | Group | Codes |
 |---|---|
@@ -2500,7 +2500,7 @@ The text of `moveBound` is neutral because scaling uses it too: "The selection c
 
 ## 23.8 Texts and command titles of a module
 
-The texts of a package are per package in `app/src/i18n/{de,en}/sketch/<package>.ts` (11.2, 20.5), and now also the titles of the commands in `app/src/i18n/{de,en}/commands/<package>.ts` (key `commands.sketch.<word>.modify`) and texts of the main window in `app/src/i18n/{de,en}/main/<package>.ts` (`main.*`). `app/src/i18n/core.ts` collects them with one glob each; a key that two parts set aborts at load. `de.ts` and `en.ts` stay untouched. The refusal text of every code is in `i18n/{de,en}/sketch/invalid.ts`.
+The texts of a package are in `translations/{de,en}/sketch.json` (11.2, 20.5), the titles of the commands in `translations/{de,en}/commands.json` (key `commands.sketch.<word>.modify`) and the texts of the main window in `translations/{de,en}/main/<group>.json` (`main.*`). The refusal texts of all codes are in `sketch.json` under `sketch.reject.invalidCode`.
 
 # 24 App: the rule core of modifying
 
@@ -2744,7 +2744,7 @@ notifyOutcome(this.ctx, outcome, notLinked ? ["approxNotLinked"] : []);
 
 The words are in `screens/sketch/notice-text.ts`: a fixed line from `sketch.notice.<id>`, a `ModifyNote` through `modifyNoteText` (`model/texts.ts`): `dropped` as "Removed: d0 (Length), Midpoint" (the list separated with `sketch.dropped.separator`; a dimension with name and kind, a constraint with its word), `offsetOpen` as "Contour not closed: at a corner next to an approximated curve the copies do not meet.".
 
-A new notice: add the id to `NoticeId` and write the text under `notice.*` into the package's own i18n file (German and English); the key must not be duplicated in `design.ts` and `modify-seam.ts`.
+A new notice: add the id to `NoticeId` and write the text under `sketch.notice.*` into `translations/{de,en}/sketch.json`; `npm run texts` names a key that stands twice.
 
 # 26 Protocol: constraints, explanation and proposals
 
@@ -2938,7 +2938,7 @@ The setting `sketchAutoOnFinish` (`prefs/settings.ts`, default `"off"`; an On/Of
 ## 28.7 Diagnosis: refusal and “Partly determined already”
 
 - `reject-model.ts` builds the dialog “Constraint not applied” and names the ones involved from `explained`: “Contradicts:” or “Already determined by:”. The new constraint is called “this constraint”. If `explained` is missing (time ran out), the engine's list stands there as before. The dialog only shows; “Add as reference dimension” exists only for dimensions. There is no preview with a swapped constraint and no replacement proposal.
-- `SketchPartlyFixed.tsx` shows the field “Partly determined already: {list}. The sketch is still solved.” under the sketch palette. The list is `partiallyRedundant` of the answer (`status-model.ts`, line 36); the field appears only while there are entries, and the symbol of the constraint gets the dashed frame (28.3). The texts are in `i18n/{de,en}/sketch/diagnosis.ts`.
+- `SketchPartlyFixed.tsx` shows the field “Partly determined already: {list}. The sketch is still solved.” under the sketch palette. The list is `partiallyRedundant` of the answer (`status-model.ts`, line 36); the field appears only while there are entries, and the symbol of the constraint gets the dashed frame (28.3). The texts are in `translations/{de,en}/sketch.json`.
 - `SketchEditor.addConstraint` and `addDimension` pass `explain` with the id of the new constraint or dimension to the engine; `opts.explain: false` leaves the search out (the automatic constraint while drawing a line and the dimension tool, which handle the refusal themselves). `changeConstraints` explains only when `explain` names an index in `add`, for example when swapping a tangent for curvature. The ids arrive as `explained` in the `rejected` outcome.
 - Scripts get the same: `expectOk` (`commands/common.ts`) puts `explained` into the details of the `refused` error and appends the ones involved to the English message. This concerns `sketch.constraint.add` and `sketch.dimension.add`; commands without a new constraint have no `explained`.
 - A constraint that would shrink a curve to nothing (Horizontal and Vertical on one line, all poles of a spline in one point) is detected by the engine after solving (`collapsedCurve`, `sketch_solver.cpp`) and refused: `conflicting` with the constraints that do it (with `explain` also `explained`; without it, as in a rebuild, `explainCollapse` finds them), `sketch_unsolvable` with the curve when a single constraint does it. While dragging, a step that would collapse a curve counts as not taken.
@@ -3017,7 +3017,7 @@ The engine checks a reference in three stages (`engine/src/features/geom_ref.hpp
 2. `geomNeeds`: which earlier steps the reference needs (for `needs`).
 3. `resolveGeom` at every rebuild: the geometry as the steps before it left it. Parts of bodies are found by their persistent name (chapter 8). If the part does not fit what the step needs, `reference_unsuitable` results; if it is missing or ambiguous, `reference_lost` or `reference_ambiguous`. The engine never guesses what was meant.
 
-`datum_degenerate` reports a construction element that does not result from its references. The cause is in the field `Problem.reason` as a stable name by which the app picks its sentence (never by the English text); the numbers of the sentence are in `values`. The names (28): `axis_tilted_out_of_plane`, `axis_beside_plane`, `planes_identical`, `planes_parallel`, `points_coincide`, `points_collinear`, `axis_points_coincide`, `curve_in_plane`, `line_parallel_to_plane`, `curve_misses_plane`, `curve_misses_plane_unmeasured`, `crossing_number_too_large`, `point_at_curve_centre`, `point_no_foot_on_face`, `path_no_length`, `fraction_off_path`, `distance_off_path`, `position_not_found`, `plane_perpendicular_to_axis`, `three_planes_two_parallel`, `three_planes_parallel_to_line`, `curves_identical`, `curves_parallel`, `curves_skew`, `curves_miss`, `lines_skew`, `lines_identical` and `axes_nearly_parallel`. A cause the engine does not name yet comes without `reason`; the app then says the general sentence of the code. The texts are in `app/src/i18n/{de,en}/problem/datum.ts` under `datum_degenerate_<reason>`.
+`datum_degenerate` reports a construction element that does not result from its references. The cause is in the field `Problem.reason` as a stable name by which the app picks its sentence (never by the English text); the numbers of the sentence are in `values`. The names (28): `axis_tilted_out_of_plane`, `axis_beside_plane`, `planes_identical`, `planes_parallel`, `points_coincide`, `points_collinear`, `axis_points_coincide`, `curve_in_plane`, `line_parallel_to_plane`, `curve_misses_plane`, `curve_misses_plane_unmeasured`, `crossing_number_too_large`, `point_at_curve_centre`, `point_no_foot_on_face`, `path_no_length`, `fraction_off_path`, `distance_off_path`, `position_not_found`, `plane_perpendicular_to_axis`, `three_planes_two_parallel`, `three_planes_parallel_to_line`, `curves_identical`, `curves_parallel`, `curves_skew`, `curves_miss`, `lines_skew`, `lines_identical` and `axes_nearly_parallel`. A cause the engine does not name yet comes without `reason`; the app then says the general sentence of the code. The texts are in `translations/{de,en}/model.json` under `datum_degenerate_<reason>`.
 
 **Roles that exist only as a set.** The faces of the groove of a modelled thread (`flank+`, `flank-`, `root`, `start`, `end`) come in pieces whose number changes with the values of the thread. Another step may therefore name them only as a set, with the name without a piece number (`threadSetName` in `app/src/document/kinds/thread.ts`; the app applies it at every click in the view, `storedFaceName` in `steps/common/part-name.ts`). `StepData::setOnlyRole` (`feature.hpp`) says which roles are like that. A single reference to one of them as a plane, for example for the coil, is `reference_unsuitable` with the field `plane.face` (`geom_ref.cpp`, test `coil_plane_test.cpp`); a piece that does not exist stays `reference_lost`.
 
@@ -3052,7 +3052,7 @@ What is in the code, not the original plan:
 | Kind | Way | Files |
 |---|---|---|
 | `extrude` with taper | `BRepOffsetAPI_DraftAngle` on the side faces; where that does not work (free curves), a `BRepOffsetAPI_ThruSections` | `extrude_taper.cpp` |
-| `extrude` with several regions | Each region is built on its own (`extrudeShapedRegions`), then the pieces that touch are joined into one body; every join is checked on the whole body so far. Two regions touch when the same piece of a curve (`LoopCurve::id`) bounds both. Limits: `maxExtrudeRegions` = 5000 (profile and `regions` together; more is refused by the check of the step as `bad_document`, `extrude.cpp`; the app checks it too, `MAX_EXTRUDE_REGIONS`) and `maxTouchingExtrudeRegions` = 256 for the largest group that hangs together (`largestTouchingGroup`, before building). The time grows with the square of that number (100 regions about 6 s, 255 about 46 s, as stated at the protocol constant); regions that stay apart cost under a millisecond each. A larger group makes the step fail with the problem `extrude_too_many_touching` (`values`: `regions`, `allowed`); nothing is built. Text in the app: `app/src/i18n/en/problem/extrude.ts` | `extrude_taper.cpp`, `extrude.cpp` |
+| `extrude` with several regions | Each region is built on its own (`extrudeShapedRegions`), then the pieces that touch are joined into one body; every join is checked on the whole body so far. Two regions touch when the same piece of a curve (`LoopCurve::id`) bounds both. Limits: `maxExtrudeRegions` = 5000 (profile and `regions` together; more is refused by the check of the step as `bad_document`, `extrude.cpp`; the app checks it too, `MAX_EXTRUDE_REGIONS`) and `maxTouchingExtrudeRegions` = 256 for the largest group that hangs together (`largestTouchingGroup`, before building). The time grows with the square of that number (100 regions about 6 s, 255 about 46 s, as stated at the protocol constant); regions that stay apart cost under a millisecond each. A larger group makes the step fail with the problem `extrude_too_many_touching` (`values`: `regions`, `allowed`); nothing is built. Text in the app: `translations/en/model.json` | `extrude_taper.cpp`, `extrude.cpp` |
 | `revolve` | `BRepPrimAPI_MakeRevol` | `revolve_ops.cpp` |
 | `hole` | The tool body is made with `BRepPrimAPI_MakeRevol` from the hole profile | `hole_ops.cpp` |
 | `sweep`, `pipe` | `BRepOffsetAPI_MakePipeShell` | `sweep_ops.cpp`, `pipe_ops.cpp` |
@@ -3077,7 +3077,7 @@ Names follow `<step id>:<role>[:<origin>]`, for example `f5:base:<face>` with th
 
 ## 31.1 One folder per kind, rules per kind
 
-Every kind has a folder `app/src/steps/<kind>/` with `index.ts`, a UI module `ui.tsx` and the helper files (command, editor, form, messages, `<kind>-start.ts`, 10.5). Built together are the basic bodies (`primitive-common`: `box`, `cylinder`, `sphere`, `torus`), rib and web (`wall-common`) and the construction steps (`construction-common`). The descriptors are made with `defineStepFromRules` (`app/src/steps/from-rules.ts`): the questions which bodies a step makes and needs are answered by the rules of the kind in `app/src/document/kinds/<kind>.ts` (10.4), and only there. The folder supplies only symbol, toolbar, commands and dialog. The texts are in `app/src/i18n/{de,en}/<kind>.ts` under `steps.<kind>.*`.
+Every kind has a folder `app/src/steps/<kind>/` with `index.ts`, a UI module `ui.tsx` and the helper files (command, editor, form, messages, `<kind>-start.ts`, 10.5). Built together are the basic bodies (`primitive-common`: `box`, `cylinder`, `sphere`, `torus`), rib and web (`wall-common`) and the construction steps (`construction-common`). The descriptors are made with `defineStepFromRules` (`app/src/steps/from-rules.ts`): the questions which bodies a step makes and needs are answered by the rules of the kind in `app/src/document/kinds/<kind>.ts` (10.4), and only there. The folder supplies only symbol, toolbar, commands and dialog. The texts are in `translations/{de,en}/steps/<kind>.json` under `steps.<kind>.*`.
 
 `app/src/document/kinds/` also holds the shared rules: `body-operation.ts` (the choice and the target bodies), `geom-ref.ts` and `refs.ts` (checking references), `plane-ref.ts` (sketch planes), `derive.ts` (what a step makes and needs, derived from the rules) and `reconcile.ts`.
 
@@ -3142,7 +3142,7 @@ Ctrl + C and Ctrl + V work with the program's own clipboard. There is no dialog,
 | `app/src/clipboard/use-clipboard.ts` | Joins the keys to the main window: reads the selection and the pointer, runs the commands, reports result and refusal. |
 | `app/src/clipboard/notice.ts`, `ClipboardNotice.tsx` | Turn the reason of a refusal (`details.reason`) into the calm notice over the view. |
 | `app/src/viewport/paste-target.ts`, `three-paste-target.ts` | The marking of the target face and the anchor cross. |
-| `app/src/i18n/de/clipboard.ts`, `en/clipboard.ts` | All texts (`steps.clipboard.*`). |
+| `translations/{de,en}/steps/clipboard.json` | All texts (`steps.clipboard.*`). |
 
 ## 32.2 The commands
 
@@ -3357,7 +3357,7 @@ A kind lives in `app/src/analyses/<kind>/` with these files:
 | `rules.ts` | `defineAnalysisRules`: menu group (`faces`, `bodies`, `curves`) and rank, `shows` (`colours`, `cut` or `own`: what happens to others when it is shown), the target family, the defaults (`defaults()`), optionally `settingIssues` for limits between two fields. |
 | `index.ts` | `plan(ctx, entry)` returns requests `{channel, key, ask(service)}` (the key contains the `meshKey`s of the bodies); `build(ctx, entry)` returns `{status, range?, surfaces?, combs?, lines?, markers?, volumes?, sections?}` for the view. Answers come from `ctx.answer(want)`, costly things from `ctx.memo`, numbers for the properties in `status.facts`. Optional `entryName`, `noTarget`, `startSettings`, `onPreview` for live values while dragging without an engine request. |
 | `ui.tsx` | `defineAnalysisUi<"<kind>">({kind, Target, Settings, More?, Legend?, Active?})`; shared parts in `analyses/common/` (rows, number fields, targets, picks, surfaces). |
-| Texts | `app/src/i18n/{de,en}/main/analysis-<kind>.ts`. |
+| Texts | `translations/{de,en}/main/analysis.json`. |
 
 The register (`registry.ts`, `ui-registry.ts`) collects the kinds; the document layer (`app/src/document/analyses.ts`, `analysis-rules.ts`) only asks the rules, never the name of a kind. **Import rule:** nothing behind the `index.ts` of a kind imports values from `model/index.ts`, `screens/main/analysis-model.ts` or the register (a test watches). Colours live only in `app/src/theme/` (one object per colour series), never in view files. The view (`app/src/viewport/`) has a drawing module each: `section-clip.ts`, `section-cap.ts`, `section-handle.ts`, `three-section.ts` (section), `analysis-interference.ts`, `analysis-marker.ts` (centre of mass and touching points), `analysis-lines.ts`, `analysis-envmap.ts`, `analysis-scalar.ts` (kinds with a value scale), `analysis-guides.ts` (arrows and rings), `analysis-groups.ts`, `analysis-mesh-lines.ts`. `analyses/requests.ts` runs the requests; `document/measured.ts` has the one number format of all inspect tools; `model/mass-combine.ts` (`combineMass(parts)` with `density?`) is the place where a material will put in its density (`densityOf(body)` in `analyses/centerOfMass/content.ts`).
 
@@ -3378,7 +3378,7 @@ The register (`registry.ts`, `ui-registry.ts`) collects the kinds; the document 
 - **Whole before anyone reads it.** `HeldMeshes.name()` returns the list for a request together with `complete()`, which fills the bodies of its answer in from exactly what was named, mesh and description as a pair. `ModelSync` calls it before the request settles, because not only the view reads the answer (fillet and chamfer take the tangent chains from `message.bodies`). When something does not fit, the same state is asked for once more with nothing named. An engine that does not know the field refuses the command; the list is then not sent any more and everything comes in full.
 - **Tests.** `held_meshes_test.cpp` and `held-meshes-engine.test.ts` take a row of changes (undo, moved and switched-off steps, other links, preview, accuracy, another document, engine restart) once with and once without held bodies and compare the bodies after each one.
 
-**App side.** `app/src/steps/meshImport/` has `index.ts`, `commands.ts`, `ui.tsx`, `Dialog.tsx`, `form.ts`, `spec.ts` (units and `guessUnit`: a mesh that is nowhere longer than 1 is guessed to be in metres), `messages.ts` and `pick-guard.ts`; texts in `i18n/{de,en}/meshImport.ts`. `steps/measure/` has `session.ts` (the running measurement, never a stale number), `pick.ts` (what a click means), `format.ts`, `draw.ts`, `Panel.tsx`, `Layer.tsx`, `card-place.ts`; “measure” is in `COMMANDS_WITHOUT_KIND` because it is no step kind. Files: `app/src/files/pack.ts` throws `MeshFileMissing` (then `HC-FILE-015` with `missingMeshes`); backups up to 8 MiB are packed by the page itself, and if a mesh file is missing the backup writes a placeholder with the checksum (normal saving still refuses). The automatic backup waits longer after a large backup: one second per 2.4 MiB, at most `maxWaitMs` (60 s).
+**App side.** `app/src/steps/meshImport/` has `index.ts`, `commands.ts`, `ui.tsx`, `Dialog.tsx`, `form.ts`, `spec.ts` (units and `guessUnit`: a mesh that is nowhere longer than 1 is guessed to be in metres), `messages.ts` and `pick-guard.ts`; texts in `translations/{de,en}/steps/meshImport.json`. `steps/measure/` has `session.ts` (the running measurement, never a stale number), `pick.ts` (what a click means), `format.ts`, `draw.ts`, `Panel.tsx`, `Layer.tsx`, `card-place.ts`; “measure” is in `COMMANDS_WITHOUT_KIND` because it is no step kind. Files: `app/src/files/pack.ts` throws `MeshFileMissing` (then `HC-FILE-015` with `missingMeshes`); backups up to 8 MiB are packed by the page itself, and if a mesh file is missing the backup writes a placeholder with the checksum (normal saving still refuses). The automatic backup waits longer after a large backup: one second per 2.4 MiB, at most `maxWaitMs` (60 s).
 
 ## 34.8 Tests and open points
 
@@ -3428,7 +3428,7 @@ The parts are in `protocol/parts/document/materials.json`; the constants are in 
 - No material means “–”. A density is never guessed.
 - A sum is empty as soon as one body has no material or no volume. The display says how many bodies are missing. There is never a sum that looks complete when it is not, and never the number 0 for “nothing weighed”.
 
-**Centre-of-mass analysis:** if every body has a material, it is the **centre of mass** (mass in the card, inertia in mass units). If a body lacks a material, it is the **centre of volume** (density 1). The text says so and names the bodies without a material. The texts are in `app/src/i18n/{de,en}/main/analysis-centerOfMass.ts`.
+**Centre-of-mass analysis:** if every body has a material, it is the **centre of mass** (mass in the card, inertia in mass units). If a body lacks a material, it is the **centre of volume** (density 1). The text says so and names the bodies without a material. The texts are in `translations/{de,en}/main/analysis.json`.
 
 ## 35.3 Bill of materials and CSV
 
@@ -3463,7 +3463,7 @@ The main process opens the system save dialog, appends the extension of the form
 - Windows device names, data streams and paths of the form `\\.\` or `\\?\` are refused (`isUnsafeTarget`).
 - Writing is atomic (`writeFileAtomically`): first a file beside the target, then replace.
 
-**Error codes:** `HC-EXPORT-001` no disk space, `-002` no permission to write, `-003` name or path not valid or too long or folder gone, `-004` file in use, `-005` the system refuses for another reason (system code in the message), `-006` the export could not be prepared (also too large), `-007` the engine built no file (chapter 48), nothing written. `-001` to `-005` are the file errors of saving, `HC-FILE-010` to `-014`, under another name. The texts are in `app/src/i18n/{de,en}/export.ts`.
+**Error codes:** `HC-EXPORT-001` no disk space, `-002` no permission to write, `-003` name or path not valid or too long or folder gone, `-004` file in use, `-005` the system refuses for another reason (system code in the message), `-006` the export could not be prepared (also too large), `-007` the engine built no file (chapter 48), nothing written. `-001` to `-005` are the file errors of saving, `HC-FILE-010` to `-014`, under another name. The texts are in `translations/{de,en}/steps/export.json`.
 
 ## 35.5 Appearance in the picture: preview sphere and environment
 
@@ -3684,7 +3684,7 @@ Holding the right mouse button in the 3D view opens a ring with six tools, the c
 | `RingMenu.tsx` | drawing only: `RingMenu` (ring as SVG, name tag, list) and `RingStroke` (the line with a name tag while the quick stroke is under way) |
 | `use-ring-menu.tsx` | the glue: the listeners, the timers, opening and closing, the keyboard, the focus |
 | `app/src/ui/glyphs/ring.ts` | the icons `repeat`, `focusCentered`, `circleDashed` |
-| `app/src/i18n/{de,en}/main/ring.ts` | the texts (`main.ring.*`) |
+| `translations/{de,en}/main/ring.json` | the texts (`main.ring.*`) |
 
 The window (`MainWindow.tsx`) uses `useRingMenu({ area, viewport, inSketch, build, t, show })`; `area` is the element `[data-view-area]`. The centre uses `RepeatControl` (`peek`, `run`) from `use-repeat-last.ts`, the same decision `decideRepeat` as the Space bar. The body list uses `BodyTransparency.targetOfView`, `openForView` and `dialogForView` (`use-body-transparency.tsx`).
 
@@ -3729,7 +3729,7 @@ The command search is a plain list that the key S opens at the mouse pointer and
 | `search-store.ts` | the state (open at the pointer or at the field, text, selection) as an external store |
 | `CommandSearch.tsx`, `CommandSearchField.tsx` | the drawing: the list (portal at `body`) and the field of the title bar |
 | `recents-schema.ts`, `recents.ts`, `recents-runtime.ts` | the recently used commands: key, check, store |
-| `app/src/ui/glyphs/search.ts`, `app/src/i18n/{de,en}/main/search.ts` | icons and texts (`main.search.*`) |
+| `app/src/ui/glyphs/search.ts`, `translations/{de,en}/main/search.json` | icons and texts (`main.search.*`) |
 
 The window (`MainWindow.tsx`) builds the catalogue fresh every time the list opens (`buildSearch`) so the reasons belong to the state of now, and gives the ring of both contexts the entry "Search all commands" (`actions.search`), which opens the list at the place of the ring.
 
@@ -3771,7 +3771,7 @@ The page “Lines” of the settings dialog lets the user change colour, weight,
 | `app/src/prefs/line-styles-store.ts` | the store: reads all 14 keys at the start, a change applies at once (listeners), it is written after 250 ms of rest or with `flush` |
 | `app/src/theme/line-styles-runtime.ts` | the store on the program's preferences, the hooks `useLineOverrides`, `useViewTokens`, `useViewAreaLineVars`; writes the CSS variables of the changed line types onto `<html>` (on import, so before the first frame) |
 | `app/src/screens/main/LinesSettings.tsx`, `LinesPreview.tsx`, `lines-settings-model.ts` | the page, its sample scenes (SVG) and its pure rules (groups, contrast warning, swatches, reasons for a fixed dash style, input) |
-| `app/src/i18n/{de,en}/main/lines.ts` | texts `main.lines.*` |
+| `translations/{de,en}/main/lines.json` | texts `main.lines.*` |
 
 ## 40.2 One source
 
@@ -3820,7 +3820,7 @@ The page “Keyboard” of the settings dialog decides which key starts which co
 | `app/src/keys/chord-label.ts`, `app/src/ui/KeyCap.tsx` | words of the keys per language (“Strg”, “Umschalt”), key caps, `tipWithKey` (“… · Key E”) |
 | `app/src/screens/main/body-tool-keys.ts` | the key handler of every tool of the Body tab except Extrude |
 | `app/src/screens/main/KeysSettings.tsx`, `keys-settings-model.ts` | the page and its pure rules (search by word start and key, filters, groups) |
-| `app/src/i18n/{de,en}/main/keys.ts` | texts `main.keys.*` |
+| `translations/{de,en}/main/keys.json` | texts `main.keys.*` |
 
 ## 41.2 What a key is
 
@@ -4540,7 +4540,7 @@ Each kind runs in a child process. After a caught memory fault the child ends li
 
 **Rules without a surface** (`files/import-model.ts`, tested in `tests/unit/files/import-model.test.ts`): `readImport` reads by format (STEP and IGES through `readCad`, 3MF through `readParts`, STL and OBJ through `read`) and returns a union `ImportRead`. `fileUnitOf` and `unitOfRead` turn the reader's text (“INCH”, “MM”) into the unit with the factor `MM_PER_FILE_UNIT`; a file that names a unit has been converted to millimetres by the engine already, so the window shows only unit and factor (“Inches, times 25.4”) and the size in both units. For STL and OBJ (no unit in the file) `suggestedMeshUnit` suggests millimetres (metres only if the mesh would be tiny otherwise, `guessUnit`); the choice `MESH_UNIT_CHOICES` (mm, cm, m, in) goes into the step `meshImport` as `unit`; `sizeText` and `sizeWarning` (over 1000 mm, or under 2 mm in every direction) give the size line. `defaultTarget` and `isEmptyUnsaved`: the open document is the target, an empty, never saved document is replaced. `contentOf` lists the bodies, `reportOf` turns what the engine reported into the list “Found while reading” (`ReportEntry` with tone, text key and values; only what the engine delivers, without line or position data), `joinedFaces` says whether faces were joined (then the text under the list says that only this was changed). `buildImport` builds the document from the open one or from an empty one (ids come from `max(doc.nextId, store.nextIdValue)`); the step is **one** commit (`store.commit`, one step back) or, for “new document”, `FileFlow.importAsNew`.
 
-**The window** (`ImportView` draws from props only, `ImportDialog` holds state and engine calls): two columns like the window “Export” (`size="xl"`, `SectionHead`, `ChoiceRow`), on the left file, target, unit and size, on the right content, structure and the list. All rows have fixed heights, so nothing moves when a choice changes. The checksum of the mesh that was read is held with `ModelMeshes.hold` while the window is open. The switch `MESH_IMPORT_READY` (`steps/meshImport/ready.ts`) is `false`: the tool “Insert mesh” and its group “Insert” are gone from the toolbar, the step `meshImport` and its edit dialog stay. Texts: `i18n/{de,en}/import.ts` (`steps.import.*`) and `commands/import.ts`.
+**The window** (`ImportView` draws from props only, `ImportDialog` holds state and engine calls): two columns like the window “Export” (`size="xl"`, `SectionHead`, `ChoiceRow`), on the left file, target, unit and size, on the right content, structure and the list. All rows have fixed heights, so nothing moves when a choice changes. The checksum of the mesh that was read is held with `ModelMeshes.hold` while the window is open. The switch `MESH_IMPORT_READY` (`steps/meshImport/ready.ts`) is `false`: the tool “Insert mesh” and its group “Insert” are gone from the toolbar, the step `meshImport` and its edit dialog stay. Texts: `translations/{de,en}/steps/import.json` (`steps.import.*`) and `translations/{de,en}/commands.json`.
 
 **Limits of this state.** Nothing is recognised, repaired or turned back into steps: the report says only what the engine reported. Mesh files stay mesh bodies.
 
@@ -4663,7 +4663,7 @@ A second `print-send` of the same window while the first runs is refused.
 | `HC-PRINT-007` | File not built (engine, `meshKey`, too large) or not handed over |
 | `HC-PRINT-008` | “Empty” could not delete everything |
 
-Texts: `app/src/print/print-model.ts` (`printFailureText`), `i18n/{de,en}/print.ts` (`steps.print.error.e00N`).
+Texts: `app/src/print/print-model.ts` (`printFailureText`), `translations/{de,en}/steps/print.json` (`steps.print.error.e00N`).
 
 ## 51.7 Page
 
@@ -5400,7 +5400,7 @@ Pointing at a tool for a while (or going to it with the keyboard) shows a card u
 
 ### Intro and hints (the live helper)
 
-- **Intro** (`IntroDialog.tsx`, `IntroArt.tsx`): a dialog of one fixed size with six steps (`INTRO_STEPS`; `INTRO_CONTENT`: `welcome`, `sketch`, `draw`, `extrude`, `view`, `help`). It comes once by itself on the first start; the last step offers "Hinweise zeigen" ("Show hints"). The words are in `main.liveHelper.intro.steps.<name>` (`i18n/de/main/liveHelper.ts` and `en`).
+- **Intro** (`IntroDialog.tsx`, `IntroArt.tsx`): a dialog of one fixed size with six steps (`INTRO_STEPS`; `INTRO_CONTENT`: `welcome`, `sketch`, `draw`, `extrude`, `view`, `help`). It comes once by itself on the first start; the last step offers "Hinweise zeigen" ("Show hints"). The words are in `main.liveHelper.intro.steps.<name>` (`translations/{de,en}/main/liveHelper.json`).
 - **Hints** (`HintsLayer.tsx`, `hint-place.ts`): the page is dimmed, a thin sharp frame stands round the real control, and a calm card with a title, one or two sentences, "step x of y", "next" and "skip" says what it does. The layer lies over the whole main window, over the help panel as well, and keeps the keyboard (Tab stays on the card, Esc ends, the arrow keys go on and back). It finds the controls by `data-hint="<id>"`; a control that is not on the page right now is skipped, so a hint never points at nothing. The frame follows the control while the window is resized or something scrolls (one measurement per frame, only while the hints are open). The last card has the button "Handbuch öffnen" ("Open manual").
 - **Which hints there are** (`live-helper-model.ts`): two views (`HINT_VIEWS`: `main`, `sketch`). `HINT_ORDER.main` is `start`, `tools`, `browser`, `timeline`, `search`, `help`; `HINT_ORDER.sketch` is `draw`, `palette`, `browser`, `navigator`, `finish`, `timeline`, `help`. The words are in `main.liveHelper.hints.<view>.<id>`.
 - **The `data-hint` marks** sit at: `start` at the tool "Sketch" (`Toolbar.tsx`, `ToolButton`), `tools` at the tool row (outside a sketch), `draw` at the group "Create" of the sketch tab (`Group`, property `hint`), `finish` at the button "Finish sketch", `browser` at the tree (`BrowserTree.tsx`), `timeline` at the timeline (`Timeline.tsx`), `search` at the search field (`CommandSearchField.tsx`), `help` at the group of book and question mark in the title bar (`TitleBar.tsx`), `palette` at the sketch palette (`SketchPalette.tsx`) and `navigator` at the axis navigator (`viewport/AxisNavigator.tsx`). `tests/unit/help/hint-marks.test.ts` checks that every id in `HINT_ORDER` occurs somewhere in `app/src/screens` or `app/src/viewport` as a mark (or as a property `hint`).
@@ -5414,7 +5414,7 @@ A new tool (body tool or sketch tool; for the step kind itself chapter 17 applie
 
 1. **Manual, both languages.** A section in `docs/handbuch/de/HANDBUCH.md` and `docs/handbuch/en/HANDBOOK.md` with the same number; images from the capture script, never by hand. `npm run check:manual` and `npm run check:manual-anchors` show what is wrong.
 2. **Id.** Every tool of the toolbar needs a section for the link of the card: a topic in `MANUAL_ANCHORS` (`app/src/help/manual-anchors.ts`) with the id of the section, then either an entry in `tool-topics.ts` (`furtherToolTopic`) or, when F1 should also jump there while the tool runs, an entry in `COMMAND_TOPIC` (body tool, the key is the command) or in `SKETCH_TOOL_TOPIC` (sketch tool, the key is the id) in `help-context.ts`. Without an entry F1 shows the overview of the group or "Drawing".
-3. **Card.** The id in `TOOL_HELP_IDS` (`tool-help.ts`, in the tab of the tool) and the text under `main.helpTools.<tab>.<id>` in `app/src/i18n/de/main/helpTools.ts` and `en/main/helpTools.ts`: one or two sentences, 20 to 220 characters (`tests/unit/help/tool-help.test.ts`). This holds for every tool of the toolbar, also one that stands only in the group menu: `tests/unit/help/tool-catalogue.test.ts` walks the whole catalogue (buttons and menu entries of both tabs) and fails when a tool has no text in both languages or no section that exists in both manuals. When a sketch tool and a body tool share an id (`fillet`, `mirror`, `move`, `scale`), the clip of the sketch tool gets the prefix `sketch-` (`SKETCH_CLIP_PREFIXED`).
+3. **Card.** The id in `TOOL_HELP_IDS` (`tool-help.ts`, in the tab of the tool) and the text under `main.helpTools.<tab>.<id>` in `translations/de/main/helpTools.json` and `translations/en/main/helpTools.json`: one or two sentences, 20 to 220 characters (`tests/unit/help/tool-help.test.ts`). This holds for every tool of the toolbar, also one that stands only in the group menu: `tests/unit/help/tool-catalogue.test.ts` walks the whole catalogue (buttons and menu entries of both tabs) and fails when a tool has no text in both languages or no section that exists in both manuals. When a sketch tool and a body tool share an id (`fillet`, `mirror`, `move`, `scale`), the clip of the sketch tool gets the prefix `sketch-` (`SKETCH_CLIP_PREFIXED`).
 4. **Clip (optional).** A scene in `tests/e2e/specs/manual-clips.spec.ts` under the id of the tool (with the prefix `sketch-` when a sketch tool and a body tool have the same id), then recording and `npm run build:clips` (53.4). Also the marker `<!--clip:id-->` in both manuals, the names in `CLIP_TITLES` and the id in `SKETCH_CLIPS` or `BODY_CLIPS`. Every clip file belongs to exactly one tool with a card (`tests/unit/help/clip-map.test.ts`); every tool with a card must be in the toolbar of its tab.
 5. **Hint (rare).** The ten hints belong to controls of the view, not to single tools. A new hint needs the id in `HintId` and `HINT_ORDER` (`live-helper-model.ts`), the mark `data-hint` at the element, the words under `main.liveHelper.hints.<view>.<id>` in both languages and, when the hint touches the intro, the matching step in `main.liveHelper.intro.steps`.
 6. **Documentation of the function.** `docs/funktionen/funktionen.json`, then `npm run features` (chapter 17, point 11).
@@ -5431,7 +5431,8 @@ The scripts are in `package.json`. The column "What it does" follows the command
 
 | Script | Command | What it does |
 |---|---|---|
-| `typecheck` | `tsc -p tsconfig.app.json && tsc -p tsconfig.desktop.json && tsc -p tsconfig.node.json` | Checks the types of the app (`tsconfig.app.json`), of the desktop part (`tsconfig.desktop.json`) and of the tool files (`tsconfig.node.json`: `config`, `tests`, `scripts/notices`, `scripts/features`, `scripts/ci` and the configurations of Vite, Vitest and Playwright). |
+| `typecheck` | `node scripts/i18n/catalogue.ts --check && tsc -p tsconfig.app.json && tsc -p tsconfig.desktop.json && tsc -p tsconfig.node.json` | Checks the texts first (60.1), then the types of the app (`tsconfig.app.json`), of the desktop part (`tsconfig.desktop.json`) and of the tool files (`tsconfig.node.json`: `config`, `tests`, `scripts/notices`, `scripts/features`, `scripts/ci` and the configurations of Vite, Vitest and Playwright). |
+| `texts` | `node scripts/i18n/catalogue.ts` | Checks the German and English texts and rewrites `messages.generated.ts` (60.3). |
 | `lint` | `oxlint --type-aware --deny-warnings …` over `app`, `desktop`, `config`, `scripts`, `tests` and the configuration files | Every warning is an error. |
 | `test` | `vitest run` | All unit tests (`tests/unit/`). |
 | `test:e2e` | `node tests/e2e/run.mjs` | The end-to-end runs against the real program (Electron with the native engine) on this computer; builds the bundles once. Further arguments go to `playwright test`. Environment: `HALFCUBE_E2E_SKIP_BUILD=1` (bundles of the previous run), `HALFCUBE_E2E_ENGINE_EXE=<path>` (another engine, chapter 17 point 12), `HALFCUBE_E2E_FORCE_DPR=<factor>` (scaling of the windows, default 1). The windows open inactive and do not take the focus. |
@@ -5811,24 +5812,26 @@ If a pair holds only with a justified exception, it stands in the test with its 
 
 # 60 Texts and translations
 
-German is the source of every text, English stands in for whatever a language lacks. Both are typed code in the project. Every other language is a folder of data files (60.4) that somebody without programming knowledge can maintain. Italian, Spanish, French and Russian are set up; a language can be chosen only once it is complete and passes the check (60.6).
+German is the source of every text, English stands in for whatever a language lacks. Every language, these two included, is a folder of JSON files under `translations/` (60.4) that somebody without programming knowledge can maintain. Italian, Spanish, French and Russian are set up; a language can be chosen only once it is complete and passes the check (60.6).
 
 ## 60.1 Structure
 
-- **Core:** `app/src/i18n/de.ts` and `en.ts`. German defines the shape (`typeof de`), English is typed against it (`CoreMessages` in `types.ts`): a key that stands in only one language cannot be built.
-- **Pieces per package:** whoever adds a step kind or a tool brings files of their own instead of changing `de.ts`. `core.ts` finds them with `import.meta.glob`:
+- **Files:** `translations/de/` and `translations/en/` have the same file names and keys as the other languages. Each file holds its texts under their full key. Which file a key belongs in is decided by the key alone (`fileOfKey` in `scripts/i18n/places.ts`):
 
-| Folder (each under `de/` and `en/`) | Goes to | Content |
+| Key | File (each under `de/` and `en/`) | Content |
 |---|---|---|
-| `de/<kind>.ts` | `steps.<kind>.*` | Texts of a step kind; the file name is the kind |
-| `de/sketch/<name>.ts` | `sketch.*` | Sketch tools and shapes |
-| `de/main/<name>.ts` | `main.*` | Main window |
-| `de/commands/<name>.ts` | `commands.*` | Titles of the commands (command search, chapter 39) |
-| `de/problem/<kind>.ts` | `model.problem.*` | Words for the engine's problem codes |
+| `steps.<kind>.*` | `steps/<kind>.json` | Texts of a step kind |
+| `main.<group>.*` | `main/<group>.json` | Main window |
+| `main.<text>` | `main/general.json` | Texts of the main window without a group |
+| `<area>.*` | `<area>.json` | everything else, for example `common.json`, `sketch.json`, `commands.json` (titles of the commands, chapter 39), `model.json` (words for the engine's problem codes) |
 
-- **Merging:** `mergeTexts` joins groups. A key that two files (or a file and the core) both set is a mistake in the code and throws at load, naming file and key. The order of the files does not change the result.
-- **Types:** every German file enters its shape into an interface (`declare module "../types.ts" { interface StepMessages { … } }`, likewise `SketchMessages`, `MainMessages`, `CommandMessages`, `ProblemMessages`); the English file is typed against it (`MainTexts<K>` and its relatives). `MessageKey` is the union of all paths and is checked when you translate.
+- **Loading:** `app/src/i18n/files/de.ts` and `en.ts` gather all files of their folder, `putFiles` (`merge.ts`) lays them over each other. The texts of the setup program (`setup.json`) are no part of the window.
+- **Types:** `app/src/i18n/messages.generated.ts` describes the shape of the catalogue. `npm run texts` (`scripts/i18n/catalogue.ts`) writes it from the German files; it holds keys only, is committed and never edited by hand. It changes only when keys are added, removed or renamed. `MessageKey` is the union of all paths and is checked by the compiler: a wrong key in `t("…")` is a compile error.
+- **Check before the build:** `npm run typecheck` runs `catalogue.ts --check` first. It stops with a message that names file and key when a key stands in only German or only English, stands twice or in the wrong file, is both a text and a group or has a dot in a name, when a text is empty (except one named exception) or is no text, when the placeholders differ (`{product}` does not count), when the product name is written out (web addresses excepted), when a soft hyphen stands in a file as the invisible character, when a note points to an unknown key or when the type file is out of date.
+- **Notes:** `translations/notes.json` tells translators what the words do not show: one flat list in English, key to note. The key is a text or a group; the note of a group holds for everything below it.
+- **Soft hyphen:** in the files it is written `\u00ad`, never as the invisible character.
 - **Product name:** texts contain `{product}`; `bindProduct` replaces it once at load with the name from `branding/branding.json`. The test `tests/unit/branding-literals.test.ts` forbids the name as a literal in code.
+- **Outside the catalogue:** a few small texts that only one part of the program needs are in JSON files beside that part's code.
 
 ## 60.2 Run time
 
@@ -5836,7 +5839,7 @@ German is the source of every text, English stands in for whatever a language la
 
 - `t(key, params)` looks the key up and fills `{name}` placeholders (`formatMessage`). A placeholder without a value stays visible, an unknown key throws (`lookup`).
 - **Start language:** the stored choice (setting `language`); if there is none, the installer's choice (chapter 62), otherwise the first system language if the program offers it, else English (`resolveInitialLanguage`). The choice is stored once; later only the user's choice counts. A stored language this version does not offer shows English and stays stored. `document.documentElement.lang` follows.
-- **Loading:** German and English are always there. Every other language is a chunk of the bundle of its own (`app/src/i18n/files/<id>.ts`) and is read from the program's files when first used, never from the network. `main.tsx` draws only after `i18n.ready`, so no other language flashes up at the start. When switching, the window stays in the old language until the new one is there; the last choice counts. If a language cannot be read, the window stays as it is (at the start: English) and the error goes to the log.
+- **Loading:** German and English are always there because they are part of the main chunk of the bundle. Every other language is a chunk of the bundle of its own (`app/src/i18n/files/<id>.ts`) and is read from the program's files when first used, never from the network. `main.tsx` draws only after `i18n.ready`, so no other language flashes up at the start. When switching, the window stays in the old language until the new one is there; the last choice counts. If a language cannot be read, the window stays as it is (at the start: English) and the error goes to the log.
 - **Windows:** undocked panel windows belong to the same tree and switch along. The main process has no texts; the page sends the labels of its dialogs.
 - In the `dev` channel, `?lang=<id>` forces a language for one page load without storing it, an unfinished one too. `?lang=pseudo` lengthens every German text (60.7).
 - **Numbers and dates:** `localeOf(language)` gives the tag for `Intl`, `usesDecimalComma(language)` or `decimalComma` from `useI18n()` the decimal sign, `formatTimestamp` the time stamp. Never ask `language === "de"` to learn something about numbers. Input fields read comma and point in every language; formulas and documents do not change with the language.
@@ -5844,11 +5847,13 @@ German is the source of every text, English stands in for whatever a language la
 
 ## 60.3 Adding a text
 
-1. Choose the place: a text that belongs to a step kind goes into its file `de/<kind>.ts`; to a sketch tool into `de/sketch/<name>.ts`; to the main window into `de/main/<name>.ts`; otherwise into the core `de.ts`.
-2. Enter the German key with its text. Placeholders as `{name}`. The product name as `{product}`, never as a word.
-3. Enter the same place in `en/…` with the same key and the same placeholders. The translator is the compiler: otherwise it will not build.
-4. Use `t("…")` with the full path in code.
-5. Let `npx vitest run tests/unit/i18n` check it.
+1. Choose the file by the key: `steps.hole.*` is in `steps/hole.json`, `main.keys.*` in `main/keys.json`, a text directly under `main` in `main/general.json`, everything else in `<area>.json`.
+2. Enter the German text in `translations/de/…` and the English one with the same key in `translations/en/…`. Placeholders as `{name}`, the product name as `{product}`, never as a word.
+3. If the meaning is not clear from the text, add a note to `translations/notes.json`.
+4. Run `npm run texts`. From then on the compiler knows the key.
+5. Use `t("…")` with the full path in code.
+6. Bring the other languages up to date with `translations:work` and `translations:apply` as before (60.5).
+7. Let `npm run typecheck` and `npx vitest run tests/unit/i18n` check it.
 
 The tests in `tests/unit/i18n/i18n.test.ts` make sure at run time: same keys and same placeholders in both languages, no empty text (except one named exception), the German addresses the reader with "du", no German text stands untranslated in English. Further files pin wordings and namespaces (`ui-texts.test.ts`, `text-namespaces.test.ts`, `step-texts.test.ts`, `sketch-texts.test.ts`, `problem-texts.test.ts`).
 
@@ -5862,10 +5867,11 @@ A new text makes a finished translation incomplete: `npm run check:translations`
 |---|---|
 | `translations/languages.json` | All known languages: id, own name, tag for numbers and dates. The program and the setup program read the same list. |
 | `translations/offered.generated.json` | The languages to choose from; written only by `npm run check:translations -- --write`. |
-| `translations/<id>/language.json` | `{ "complete": false }` until the translation is finished. |
-| `translations/<id>/<area>.json` | The texts of an area: `common.json`, `sketch.json`, `steps/<kind>.json`, `main/<group>.json` … (`fileOfKey` in `scripts/i18n/source.ts`). |
+| `translations/<id>/language.json` | `{ "complete": false }` until the translation is finished. German and English have none: they are always complete. |
+| `translations/notes.json` | Notes for translators (60.1). |
+| `translations/<id>/<area>.json` | The texts of an area: `common.json`, `sketch.json`, `steps/<kind>.json`, `main/<group>.json` … (`fileOfKey` in `scripts/i18n/places.ts`). |
 | `translations/<id>/setup.json` | The texts of the setup program (keys `setup.*`). |
-| `translations/<id>/library.json` | Names of the supplied materials and appearances (`library.*`). |
+| `translations/<id>/library.json` | Names of the supplied materials and appearances (`library.*`). German and English have these names in `app/src/materials/library.json`. |
 | `docs/uebersetzung/` | Instructions for translators and one glossary per language. |
 
 There is one file per area instead of one per language on purpose: several people or agents can work at the same time without touching the same file. Each file holds its texts under their full key, so it can be understood on its own, and `putFiles` simply lays them over each other. `overlay` (`merge.ts`) lays the result over English: a missing, empty or wrongly shaped entry stays English, an unknown one is passed over.
@@ -5879,7 +5885,7 @@ There is one file per area instead of one per language on purpose: several peopl
 | Command | Does |
 |---|---|
 | `npm run translations:glossary` | Writes `docs/uebersetzung/glossar.<id>.md` again: German and English from the interface, filled-in columns stay. The terms are in `scripts/i18n/glossary-terms.ts`. |
-| `npm run translations:work -- --lang it --area steps/hole` | Writes the open texts of an area as a flat list to `_build/i18n/work/`. |
+| `npm run translations:work -- --lang it --area steps/hole` | Writes the open texts of an area as a flat list to `_build/i18n/work/`, with the notes of `notes.json` as `note`. |
 | `npm run translations:apply -- --lang it <file>` | Sorts a flat list `{ "<key>": "<text>" }` into the files, in the order of the source. |
 | `npm run check:translations` | Table of all languages; with `--lang`, `--area` and `--hints` the details. |
 
@@ -6163,7 +6169,7 @@ A bug report is a text that the program puts together, that the user sees in ful
 | `app/src/report/scrub.ts`, `known-names.ts` | Take paths, file names, addresses and names out of technical texts |
 | `app/src/report/recent-codes.ts` | Remembers the most recent error codes since the start; `ErrorNotice` enters them |
 | `app/src/report/session.ts`, `ReportDialog.tsx`, `ReportButton.tsx` | State, window and button |
-| `app/src/screens/crash/CrashReport.tsx` | The same window for the crash page: its own markup, its own CSS, English texts straight from `i18n/en/main/report.ts` |
+| `app/src/screens/crash/CrashReport.tsx` | The same window for the crash page: its own markup, its own CSS, English texts straight from `translations/en/main/report.json` |
 | `desktop/src/report/` | System details, names of the account and the computer, sending, saving |
 | `services/report-relay/` | The relay (Cloudflare Worker) with setup instructions |
 

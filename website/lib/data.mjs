@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseRelayEndpoint } from "../../config/report-relay.ts";
+import keyNames from "../../app/src/features/key-names.json" with { type: "json" };
 import { THIRD_PARTY } from "../../app/src/about/third-party.generated.ts";
 import { compareVersionIds, inlineTokens, parseChangelog } from "../../app/src/updates/changelog.ts";
 import { HIGHLIGHTS, ICONS } from "../content/function-symbols.mjs";
@@ -104,7 +105,7 @@ export function releasesOf(list, repository) {
 
 // ---------- functions ----------
 
-const KEY_NAMES = { Ctrl: "Strg", Shift: "Umschalt", Del: "Entf", Backspace: "Rücktaste", Enter: "Eingabe", Space: "Leertaste", Home: "Pos1", End: "Ende" }; // as the program writes them (app/src/features/data.ts)
+const KEY_NAMES = keyNames.de; // as the program writes them
 const keyCaps = (key, lang) =>
   key.split(", ").map((combo) =>
     combo === "+"

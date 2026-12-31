@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "required": "Pflichtfeld: bitte einen Wert eingeben.",
+    "tooShort": "Zu kurz: {current} von mindestens {min} Zeichen.",
+    "tooLong": "Zu lang: {current} von höchstens {max} Zeichen.",
+    "mismatch": "Die Eingaben stimmen nicht überein.",
+    "invalidFormat": "Ungültiges Format: {expected}",
+    "notANumber": "Keine Zahl: bitte eine Zahl wie 12,5 eingeben.",
+    "outOfRange": "Außerhalb des Bereichs: {value} liegt nicht zwischen {min} und {max}."
+  }
+}

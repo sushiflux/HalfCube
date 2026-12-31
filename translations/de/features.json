@@ -1,0 +1,16 @@
+{
+  "features": {
+    "title": "Was kann {product}?",
+    "link": "Was kann {product}?",
+    "close": "Fenster „Was kann {product}?“ schließen",
+    "versionLabel": "Vorabversion: Stand",
+    "areas": "Bereiche",
+    "search": "Funktionen durchsuchen",
+    "searchClear": "Suche leeren",
+    "none": "Keine Funktion passt zu „{query}“.",
+    "hits": "{count} Treffer",
+    "hitsOne": "1 Treffer",
+    "entries": "{count} Einträge",
+    "entriesOne": "1 Eintrag"
+  }
+}

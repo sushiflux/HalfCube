@@ -1,0 +1,82 @@
+{
+  "featureDialog": {
+    "cancel": "Abbrechen",
+    "confirm": "OK",
+    "chosenCount": "{n} gewählt",
+    "clear": "Leeren",
+    "clearTip": "Die Auswahl leeren",
+    "lost": "Bezug verloren",
+    "ambiguous": "Mehrdeutig",
+    "lostTip": "Das Gewählte gibt es nicht mehr.",
+    "bodyRemoved": "Der Körper „{body}“ wurde durch {step} entfernt und ist an dieser Stelle der Zeitleiste nicht mehr da. Wähle neu oder ändere den früheren Schritt.",
+    "bodyUsedUp": "Der Körper „{body}“ wurde von {step} verbraucht und ist an dieser Stelle der Zeitleiste nicht mehr da. Wähle neu oder ändere den früheren Schritt.",
+    "repick": "Neu wählen",
+    "repickTip": "In der Ansicht neu wählen",
+    "kind": {
+      "profile": "Profil",
+      "face": "Fläche",
+      "edge": "Kante",
+      "body": "Körper",
+      "axis": "Achse",
+      "plane": "Ebene",
+      "point": "Punkt",
+      "vertex": "Ecke",
+      "curve": "Kurve"
+    },
+    "newComponent": {
+      "label": "Als neue Komponente",
+      "name": "Name der neuen Komponente",
+      "tip": "Der neue Körper bekommt eine eigene Komponente unter der aktiven",
+      "notNewBody": "Nur bei „Neuer Körper“: Die anderen Ergebnisse ändern einen Körper, der schon in einer Komponente liegt.",
+      "notCopy": "Nur mit „Kopieren statt verschieben“: Ohne Kopie entsteht kein neuer Körper.",
+      "editing": "Nur bei einem neuen Schritt. Was schon da ist, verschiebst du im Baum in eine andere Komponente.",
+      "tooDeep": "Unter der aktiven Komponente ist keine Ebene mehr frei. Aktiviere eine weiter oben.",
+      "hint": "Die Komponente entsteht unter „{parent}“, mit dem Schritt und den Skizzen, die nur er braucht.",
+      "hintPieces": "Die abgetrennten Teile kommen in die Komponente; sie entsteht unter „{parent}“.",
+      "nameEmpty": "Gib der Komponente einen Namen.",
+      "nameTooLong": "Der Name der Komponente ist zu lang. Er darf höchstens {max} Zeichen haben.",
+      "nameControl": "Der Name der Komponente enthält ein unzulässiges Zeichen.",
+      "nameDuplicate": "Unter „{parent}“ gibt es schon eine Komponente mit diesem Namen."
+    },
+    "targets": {
+      "label": "Zielkörper",
+      "labelJoin": "Körper, mit dem verbunden wird",
+      "labelMany": "Körper, auf die es wirkt",
+      "none": "Es gibt noch keinen Körper, auf den sich das anwenden ließe.",
+      "invalidNone": "Wähle mindestens einen Körper."
+    },
+    "limit": {
+      "computing": "Maximum wird berechnet …",
+      "open": "max. noch offen",
+      "unknown": "max. nicht ermittelt",
+      "timeLimit": "Zeitgrenze erreicht",
+      "none": "kein Wert möglich",
+      "unbounded": "Kein Maximum bis {bound}",
+      "max": "max. {value}",
+      "min": "min. {value}",
+      "maxTip": "Setzt den größten gefundenen Wert, den die Geometrie zulässt ({value}), auf die Anzeigegenauigkeit abgerundet, nie aufgerundet. Ein kleinerer Wert kann an einer Sonderstelle trotzdem scheitern; die Vorschau nennt dann den Grund.",
+      "minTip": "Setzt den kleinsten gefundenen Wert, den die Geometrie zulässt ({value}), auf die Anzeigegenauigkeit gerundet, nie darüber hinaus. Ein größerer Wert kann an einer Sonderstelle trotzdem scheitern; die Vorschau nennt dann den Grund.",
+      "edge": "Kante {n} begrenzt",
+      "face": "Fläche {n} begrenzt",
+      "anyEdge": "eine Kante begrenzt",
+      "anyFace": "eine Fläche begrenzt",
+      "markHere": "hier liegt die Grenze",
+      "markOver": "hier geht es nicht mehr",
+      "tooLarge": "Zu groß: {value}, höchstens {max} möglich.",
+      "tooSmall": "Zu klein: {value}, mindestens {min} möglich.",
+      "inSet": "Satz {n}: {text}",
+      "slider": "{name} mit dem Regler einstellen"
+    },
+    "sets": {
+      "add": "Weiteren Satz hinzufügen",
+      "remove": "Satz entfernen"
+    },
+    "operation": {
+      "label": "Ergebnis",
+      "newBody": "Neuer Körper",
+      "join": "Verbinden",
+      "cut": "Abziehen",
+      "intersect": "Schneiden"
+    }
+  }
+}

@@ -1,0 +1,315 @@
+{
+  "main": {
+    "drawingWorkspace": {
+      "tab": "Sheet",
+      "groupSheet": "Sheet",
+      "groupMeasures": "Dimensions",
+      "groupList": "List",
+      "noSheet": "No sheet yet",
+      "button": {
+        "label": "Drawing",
+        "open": "Open the drawing of this part",
+        "make": "Turns the part into a sheet with dimensions"
+      },
+      "paper": {
+        "label": "Paper",
+        "tip": "Paper size of the sheet",
+        "landscape": "{paper} landscape",
+        "portrait": "{paper} portrait",
+        "across": "Landscape",
+        "upright": "Portrait",
+        "size": "{width} × {height} mm"
+      },
+      "scale": {
+        "label": "Scale",
+        "tip": "Scale of all views",
+        "largest": "Largest that fits",
+        "noFit": "Does not fit on {paper}"
+      },
+      "auto": {
+        "label": "Automatic",
+        "tip": "Layout of the automatic dimensions",
+        "heading": "Layout",
+        "base": "From one edge",
+        "baseNote": "Positions always from the left and from the front",
+        "chain": "As a chain",
+        "chainNote": "Each dimension continues from the last",
+        "table": "With a table",
+        "tableNote": "Cut-outs with numbers",
+        "renew": "Make automatic dimensions again",
+        "renewNote": "Your own dimensions stay",
+        "back": "Deleted automatic dimensions come back with “make again” or another layout.",
+        "renewed": "Automatic dimensions made again.",
+        "same": "The automatic dimensions are up to date already.",
+        "kept": "The dimensions stay as they are: the model is not calculated at the moment. “Make automatic dimensions again” does it later."
+      },
+      "sheet": {
+        "status": "Sheet: {format}, {scale}",
+        "reserve": "Sheet: A4 landscape, 1000:1000",
+        "label": "Sheet {format}, scale {scale}. Move with the arrow keys, zoom with plus and minus, show the whole sheet with 0.",
+        "table": "Drawing table"
+      },
+      "badge": {
+        "changed": "The part has changed",
+        "newOne": "1 new value",
+        "newMany": "{count} new values",
+        "lost": "{count} lost",
+        "hiddenOne": "1 dimension points at a place not shown here",
+        "hiddenMany": "{count} dimensions point at places not shown here",
+        "confirm": "The new values are fine",
+        "noticeOne": "1 note",
+        "noticeMany": "{count} notes",
+        "noticesTitle": "Notes on the sheet"
+      },
+      "note": {
+        "changed": "Dimension {value}, new, before {was}",
+        "lost": "Dimension {value}, edge lost"
+      },
+      "progress": {
+        "waiting": "Calculating the model …",
+        "calculating": "Calculating the sheet …",
+        "creating": "Making the sheet …",
+        "label": "Calculation progress",
+        "part": "{done} of {total}",
+        "cancel": "Cancel"
+      },
+      "empty": {
+        "noneTitle": "No sheet yet",
+        "noneText": "One click turns the part into a sheet with views and dimensions.",
+        "goneTitle": "This drawing is gone",
+        "goneText": "Undo or redo brings it back. Or make a new sheet.",
+        "make": "Make a sheet",
+        "noBodiesTitle": "Nothing to draw here yet",
+        "noBodiesText": "Build a body in Design first.",
+        "partTitle": "The part of this drawing is gone",
+        "partText": "The drawing is kept. Undo brings the part back, or delete the drawing in the browser.",
+        "failedTitle": "The sheet was not made"
+      },
+      "problem": {
+        "retry": "Try again",
+        "model": {
+          "headline": "A body could not be calculated",
+          "text": "Fix the error in the model first, in the timeline of Design."
+        },
+        "modelCancelled": {
+          "headline": "The calculation of the model was cancelled",
+          "text": "Once the model is calculated, the sheet goes on too."
+        },
+        "modelBusy": {
+          "headline": "The model is not calculated at the moment",
+          "text": "Try again in a moment."
+        },
+        "engineDown": {
+          "headline": "The calculation engine is not running",
+          "text": "Try again. If that does not help, restart the program."
+        },
+        "engineCrashed": {
+          "headline": "The calculation engine crashed",
+          "text": "A very large or convoluted part can be the reason. Draw one component only, or hide bodies and make a new drawing."
+        },
+        "engineRefused": {
+          "headline": "The calculation engine did not accept the drawing",
+          "text": "Restart the program and try again."
+        },
+        "cancelled": {
+          "headline": "Calculation cancelled",
+          "text": "The sheet shows what it had before. “Try again” goes on."
+        },
+        "tooLarge": {
+          "headline": "The part is too large for a drawing",
+          "text": "Draw one component only, or hide bodies and make a new drawing."
+        },
+        "unsupported": {
+          "headline": "The calculation engine cannot calculate views yet",
+          "text": "The engine is older than the program. Install the newest version."
+        },
+        "brokenAnswer": {
+          "headline": "The calculation engine sent an unreadable answer",
+          "text": "Try again. If it stays like this, report the error."
+        },
+        "engineError": {
+          "headline": "The sheet could not be calculated",
+          "text": "Try again. If it stays like this, report the error."
+        },
+        "font": {
+          "headline": "The font of the sheet could not be loaded",
+          "text": "Try again."
+        },
+        "internal": {
+          "headline": "The sheet could not be built",
+          "text": "This is a fault in the program. Please report it."
+        }
+      },
+      "notices": {
+        "viewEmpty": "{views} not calculated. {reason}",
+        "viewDoubtful": "{views}: {reason}",
+        "timeLimit": "The calculation took too long. Draw one component only, or hide bodies with many curved faces and make a new drawing.",
+        "faceLimit": "Too many faces for a view. Draw one component only, or hide bodies and make a new drawing.",
+        "curveLimit": "Too many lines for a view. Draw one component only, or hide bodies and make a new drawing.",
+        "failed": "The shapes could not be calculated completely. Please check against the part.",
+        "freeformOutline": "On freely shaped faces short pieces of lines can be wrong or missing.",
+        "lineLost": "Some pieces of edges are missing.",
+        "leftOutMesh": "“{name}” is missing on the sheet: meshes from STL or 3MF have no exact edges.",
+        "leftOutNotBuilt": "“{name}” is missing on the sheet: the body could not be calculated.",
+        "leftOutFailed": "“{name}” is missing on the sheet: its shape could not be read.",
+        "leftOutCut": "“{name}” is missing in the section: its shape could not be cut at this line.",
+        "unknownOne": "1 dimension cannot be calculated at the moment.",
+        "unknownMany": "{count} dimensions cannot be calculated at the moment.",
+        "openingOne": "1 cut-out has no dimension yet. “Make automatic dimensions again” adds it.",
+        "openingMany": "{count} cut-outs have no dimension yet. “Make automatic dimensions again” adds them.",
+        "openingDepthOne": "1 cut-out does not say how deep it is. Write the depth as a note on the sheet.",
+        "openingDepthMany": "{count} cut-outs do not say how deep they are. Write the depths as a note on the sheet.",
+        "overlap": "Dimensions lie on each other. A larger paper or a smaller scale helps.",
+        "doesNotFit": "Not everything fits on the sheet. Choose a larger paper or a smaller scale.",
+        "letterCrowded": "There is no free place for the letter {letter}.",
+        "holdLost": "The line or circle {letter} was attached to a place that is gone. It still lies where it was last. Please check.",
+        "holdUnknown": "The place {letter} is attached to could not be calculated. It still lies where it was last.",
+        "motherOffSection": "Section {letter}–{letter}: the view it is taken from is not on the sheet, so the cutting line is missing.",
+        "motherOffDetail": "Detail {letter}: the view it is taken from is not on the sheet, so the circle is missing.",
+        "notHatched": "A cut face could not be hatched: {names}.",
+        "breakHides": "{views}: the piece that is left out holds something that is not shown now. Please check.",
+        "partLostOne": "{name} is gone.",
+        "partLostMany": "{count} parts of the list are gone.",
+        "partChangedOne": "{name} has changed.",
+        "partChangedMany": "{count} parts of the list have changed.",
+        "partNewOne": "{name} is new.",
+        "partNewMany": "{count} parts are new.",
+        "partUnknownOne": "{name} could not be checked.",
+        "partUnknownMany": "{count} parts could not be checked.",
+        "nameCutOne": "The name of {name} is shortened.",
+        "nameCutMany": "{count} names in the list are shortened.",
+        "partsUnread": "Missing in the list, because not calculated: {names}.",
+        "partsWithoutSheetOne": "Part {number} has no sheet of its own.",
+        "partsWithoutSheetMany": "Parts {numbers} have no sheet of their own.",
+        "balloonHidden": "Not visible in any view: part {numbers}.",
+        "balloonNoRoom": "No room for number {numbers}.",
+        "balloonLost": "The place is gone for number {numbers}.",
+        "balloonUnbuilt": "Not calculated: part {numbers}.",
+        "balloonNone": "No number on the sheet yet: part {numbers}.",
+        "balloonsCrowded": "Numbers overlap or lie off the sheet.",
+        "calloutLostOne": "The line 1 note points at is gone.",
+        "calloutLostMany": "The lines {count} notes point at are gone.",
+        "motherOffAuxiliary": "Auxiliary view {letter}: The view it is taken from is not on the sheet, so its arrow is missing.",
+        "toleranceUnknown": "This fit is not known, so its deviations are missing: {names}.",
+        "toleranceTooLarge": "There are no deviations for sizes this large: {names}.",
+        "toleranceNotForSize": "This fit does not exist for this size: {names}.",
+        "toleranceRounded": "Rounded, the part lies outside the tolerance: {names}. Show more decimals.",
+        "holeChanged": "The hole does not match its step any more. Check the text: {names}.",
+        "holeUnchecked": "This hole text could not be checked on the part: {names}.",
+        "holeUnclear": "It is not certain which hole is meant here. Only the diameter is shown: {names}.",
+        "holeDiffer": "These holes are not all alike. Only the diameter is shown: {names}.",
+        "threadChanged": "Threads without lines because the hole has changed: {names}.",
+        "threadUnplaced": "Threads without lines because their start and end are not certain: {names}.",
+        "threadNoRoom": "Threads without lines because they do not match the diameter: {names}.",
+        "threadSlanted": "Seen at an angle, without thread lines: {names}.",
+        "massWithoutMaterial": "No mass in the title block because the material is missing: {names}.",
+        "massWithoutVolume": "No mass in the title block because the volume is not known: {names}.",
+        "halfUneven": "Section {letter}–{letter}: The part is not symmetrical here, so a half section can mislead.",
+        "halfNothing": "Section {letter}–{letter}: The axis lies beside the part, so nothing is cut.",
+        "halfEverything": "Section {letter}–{letter}: The axis lies beside the part, so everything is cut.",
+        "brokenOutOverlap": "{view}: A broken-out section meets another one and is left out.",
+        "brokenOutNoDepth": "{view}: A broken-out section is left out because there is nothing at its depth.",
+        "brokenOutEmpty": "{view}: The broken-out section meets no part.",
+        "brokenOutLost": "{view}: What a broken-out section was attached to is gone. It still lies where it last was. Please check.",
+        "brokenOutUnknown": "{view}: What a broken-out section is attached to could not be calculated. It still lies where it last was.",
+        "breakOverlap": "{view}: The pieces that stay overlap, so the whole view is shown.",
+        "breakNothing": "{view}: Shortening leaves nothing out at this scale, so the whole view is shown.",
+        "facingLost": "Auxiliary view {letter}: Its face is gone or no longer flat. It still shows the last direction. Delete it and make it again.",
+        "facingUnknown": "Auxiliary view {letter}: Its face could not be calculated. It still shows the last direction.",
+        "notExploded": "{view}: Nothing here can be pulled apart.",
+        "centreLostOne": "What 1 centre line was attached to is gone.",
+        "centreLostMany": "What {count} centre lines were attached to is gone.",
+        "centreUnknownOne": "1 centre line cannot be calculated right now.",
+        "centreUnknownMany": "{count} centre lines cannot be calculated right now.",
+        "holeRowChanged": "Hole table: hole {numbers} has changed.",
+        "holeRowLost": "Hole table: hole {numbers} is gone. It is missing on paper.",
+        "holeRowUnknown": "Hole table: hole {numbers} cannot be calculated right now. It is missing on paper.",
+        "holeOriginLost": "Hole table: the place it is measured from is gone, so the holes are missing on paper. Delete the table and add it again.",
+        "holeOriginUnknown": "Hole table: the place it is measured from cannot be calculated right now, so the holes are missing on paper.",
+        "notShadedTooMany": "{views}: too large to shade, so only the lines are there.",
+        "notShadedTooLong": "{views}: shading took too long, so only the lines are there.",
+        "notShadedFailed": "{views}: shading did not work, so only the lines are there.",
+        "bendFlat": "Section {letter}–{letter}: the line no longer turns off because the part has changed, so the section is missing. Draw the cutting line again."
+      },
+      "tree": {
+        "node": "Drawings",
+        "nodeLabel": "Drawings ({count})",
+        "add": "New drawing of this part",
+        "rowTip": "{name} · click to open",
+        "menu": "Drawing",
+        "open": "Open",
+        "rename": "Rename",
+        "renameAction": "Rename {name}",
+        "renameLabel": "New name for {name}",
+        "delete": "Delete",
+        "deleteAction": "Delete {name}",
+        "deleteTitle": "Delete “{name}”?",
+        "deleteText": "The sheet with its dimensions is deleted. The part stays, and undo brings the sheet back.",
+        "deleteConfirm": "Delete",
+        "deleted": "“{name}” deleted.",
+        "failed": "That did not work."
+      },
+      "sheets": {
+        "label": "Sheets",
+        "add": "Add another sheet",
+        "list": "Cut list",
+        "page": "Sheet {number}",
+        "blank": "Empty sheet",
+        "blankNote": "You put the views on it yourself",
+        "forPart": "Sheet for a part",
+        "pieces": "{count} pcs",
+        "menu": "Sheet “{name}”",
+        "rename": "Rename",
+        "renameLabel": "Name of sheet {number}",
+        "left": "Move left",
+        "right": "Move right",
+        "delete": "Delete",
+        "deleteTitle": "Delete sheet “{name}”?",
+        "deleteText": "The sheet and its dimensions are deleted. Undo brings it back.",
+        "deleted": "Sheet “{name}” deleted.",
+        "lastSheet": "The last sheet stays. Delete the whole drawing in the browser on the left.",
+        "earlier": "Show earlier sheets",
+        "later": "Show later sheets"
+      },
+      "parts": {
+        "making": "Making the sheets …",
+        "tooMany": "There are too many different parts for sheets of their own. There are the first sheet and the cut list; add sheets for single parts with the plus.",
+        "noNumbers": "The numbers at the picture could not be placed.",
+        "addNumbers": "Place missing numbers",
+        "addSheet": "Make a sheet",
+        "addSheetFor": "Make a sheet for part {number}",
+        "sheetMade": "Sheet “{name}” made.",
+        "number": "Number {number}",
+        "numberInfo": "{name}, {count} pcs",
+        "numberLabel": "Number {number}, {name}. Move it with the arrow keys.",
+        "row": "Row {number}: {name}",
+        "rowNew": "New part: {name}",
+        "rename": "Rename",
+        "renameLabel": "Name of the part",
+        "leaveOut": "Leave out",
+        "leftOut": "Not in the list:",
+        "takeBack": "Put back",
+        "accept": "Looks right",
+        "was": "was {was}",
+        "gone": "is gone",
+        "isNew": "new",
+        "changedOne": "1 row changed",
+        "changedMany": "{count} rows changed",
+        "newOne": "1 part new",
+        "newMany": "{count} parts new",
+        "lost": "{count} gone"
+      },
+      "small": {
+        "dimHint": "Click an edge. A click on a face writes its thickness.",
+        "face": "Face {number}, {view}: thickness",
+        "callout": "Attach to a line",
+        "calloutHint": "Click the line the note should point at",
+        "calloutName": "Note with a line",
+        "calloutLabel": "Note “{text}” with a line",
+        "calloutEnd": "End of the line of the note. Move it along the line with the arrow keys.",
+        "calloutEdit": "Change text"
+      },
+      "stayBehind": "Drawings belong to their document and do not come along: {count}."
+    }
+  }
+}

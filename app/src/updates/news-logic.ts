@@ -3,15 +3,10 @@
 import { contentLanguage, type ContentLanguage, type Language } from "../i18n/registry.ts";
 import type { Channel } from "../version.ts";
 import { compareVersionIds, parseChangelog, type ChangelogEntry, type ChangelogSection } from "./changelog.ts";
+import areas from "./product-areas.json" with { type: "json" };
 
 /** The product areas of HalfCube in their fixed order (owner, 2026-11-26); "Allgemein" / "General" always comes last. */
-export const productAreas: readonly Record<ContentLanguage, string>[] = [
-  { de: "Skizze", en: "Sketch" },
-  { de: "Körper", en: "Bodies" },
-  { de: "Ansicht & Navigation", en: "View & navigation" },
-  { de: "Oberfläche & Einstellungen", en: "Interface & settings" },
-  { de: "Installation & Updates", en: "Installation & updates" },
-];
+export const productAreas: readonly Record<ContentLanguage, string>[] = areas;
 
 const norm = (s: string) => s.trim().toLowerCase();
 

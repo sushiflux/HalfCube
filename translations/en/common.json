@@ -1,0 +1,22 @@
+{
+  "common": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Not copied",
+    "cancel": "Cancel",
+    "close": "Close",
+    "closeWindow": "Close window “{name}”",
+    "closeNotice": "Close message “{name}”",
+    "ok": "OK",
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip",
+    "later": "Later",
+    "retry": "Try again",
+    "reload": "Reload",
+    "quit": "Quit",
+    "showDetails": "Show details",
+    "hideDetails": "Hide details",
+    "stepOf": "{current} / {total}"
+  }
+}

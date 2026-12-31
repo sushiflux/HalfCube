@@ -6,8 +6,6 @@
 // protocol at 1280 x 800 CSS pixels and scale 2, theme "Präzision", light, the program in the language of the manual, made-up demo
 // parts only (tests/e2e/support/manual-parts.ts). A figure that fails does not stop the others; the test names every failed one at the end.
 import type { Locator, Page } from "@playwright/test";
-import { de } from "../../../app/src/i18n/de.ts";
-import { en } from "../../../app/src/i18n/en.ts";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
 import { expect, test } from "../support/fixtures.ts";
 import {
@@ -16,8 +14,9 @@ import {
 } from "../support/manual-shots.ts";
 import { buildPartA, buildPartB, drawPlate, localizeNames, lostFaceDocument, openSketchOnPlane, overConstrainedDocument, openSketchOnTop } from "../support/manual-parts.ts";
 import { command, readView, type DriveView } from "../support/sketch-drive.ts";
+import { programTexts } from "../support/program-texts.ts";
 
-const catalogue = { de, en } as const;
+const catalogue = programTexts;
 
 /** The 3D view's box on the page (the work area without the browser and the timeline). */
 const viewBox = async (page: Page) => (await page.getByTestId("viewport-host").boundingBox())!;

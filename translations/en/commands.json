@@ -1,0 +1,595 @@
+{
+  "commands": {
+    "analysis": {
+      "add": "Add analysis",
+      "delete": "Delete analysis",
+      "rename": "Rename analysis",
+      "setSettings": "Change the settings of an analysis",
+      "setTarget": "Change the target of an analysis",
+      "setVisible": "Show or hide analysis"
+    },
+    "body": {
+      "rename": "Rename body",
+      "setTransparency": "Change the transparency of a body",
+      "setVisible": "Show or hide body",
+      "setAppearance": "Set the appearance of bodies or faces",
+      "setSurface": "Set a surface with a pattern",
+      "setGlow": "Let a part glow",
+      "setMaterial": "Set the material of a body",
+      "delete": "Delete bodies"
+    },
+    "document": {
+      "new": "New document",
+      "open": "Open document",
+      "save": "Save document",
+      "saveAs": "Save document as",
+      "setUnits": "Change the unit of the document",
+      "setMassUnit": "Change the mass unit"
+    },
+    "edit": {
+      "redo": "Redo",
+      "undo": "Undo"
+    },
+    "extrude": {
+      "create": "Extrude",
+      "edit": "Edit extrusion"
+    },
+    "origin": {
+      "setHidden": "Show or hide origin"
+    },
+    "parameter": {
+      "add": "Add parameter",
+      "remove": "Remove parameter",
+      "rename": "Rename parameter",
+      "set": "Change parameter",
+      "comment": "Change the comment of a parameter",
+      "favorite": "Mark a parameter as a favourite",
+      "setModelValue": "Change the value of a step"
+    },
+    "sketch": {
+      "arc": {
+        "add": "Draw arc"
+      },
+      "centerline": {
+        "add": "Draw centre line"
+      },
+      "circle": {
+        "add": "Draw circle"
+      },
+      "circle2p": {
+        "add": "Draw circle by 2 points"
+      },
+      "circle3p": {
+        "add": "Draw circle by 3 points"
+      },
+      "circleTan": {
+        "add": "Draw circle tangent to curves"
+      },
+      "conic": {
+        "add": "Draw conic"
+      },
+      "constraint": {
+        "add": "Add constraint"
+      },
+      "create": "New sketch",
+      "dimension": {
+        "add": "Add dimension",
+        "set": "Change dimension"
+      },
+      "edit": "Edit sketch",
+      "element": {
+        "linetype": "Change line type"
+      },
+      "ellipse": {
+        "add": "Draw ellipse"
+      },
+      "finish": "Finish sketch",
+      "line": {
+        "add": "Draw line"
+      },
+      "lineMidpoint": {
+        "add": "Draw line from the centre"
+      },
+      "point": {
+        "add": "Place point"
+      },
+      "polygon": {
+        "add": "Draw polygon"
+      },
+      "rectangle": {
+        "add": "Draw rectangle"
+      },
+      "rectangle3p": {
+        "add": "Draw rectangle by 3 points"
+      },
+      "rectangleCenter": {
+        "add": "Draw rectangle from the centre"
+      },
+      "remove": "Delete sketch elements",
+      "setPlane": "Change the plane of a sketch",
+      "setVisible": "Show or hide sketch",
+      "slot": {
+        "add": "Draw slot"
+      },
+      "spline": {
+        "add": "Draw spline"
+      },
+      "text": {
+        "add": "Insert text"
+      },
+      "autoConstrain": "Sketch: add constraints automatically",
+      "fillet": {
+        "modify": "Sketch: fillet a corner"
+      },
+      "chamfer": {
+        "modify": "Sketch: chamfer a corner"
+      },
+      "blend": {
+        "modify": "Sketch: blend curve between two ends"
+      },
+      "trim": {
+        "modify": "Sketch: trim a curve"
+      },
+      "extend": {
+        "modify": "Sketch: extend a curve"
+      },
+      "break": {
+        "modify": "Sketch: break a curve"
+      },
+      "curveCuts": "Sketch: cuts of a curve",
+      "offset": {
+        "modify": "Sketch: offset a curve or chain"
+      },
+      "patternEdit": {
+        "modify": "Edit pattern"
+      },
+      "splineClose": {
+        "modify": "Close or open spline"
+      },
+      "move": {
+        "modify": "Sketch: move and turn the selection"
+      },
+      "copy": {
+        "modify": "Sketch: copy the selection"
+      },
+      "scale": {
+        "modify": "Sketch: scale the selection"
+      },
+      "project": "Project",
+      "intersect": "Intersect",
+      "projection": {
+        "unlink": "Break link",
+        "remove": "Remove projection"
+      }
+    },
+    "timeline": {
+      "delete": "Delete step",
+      "group": "Group steps",
+      "move": "Move step",
+      "rename": "Rename step",
+      "renameGroup": "Rename group",
+      "rollTo": "Roll back the timeline",
+      "setSuppressed": "Suppress or unsuppress step",
+      "ungroup": "Ungroup"
+    },
+    "view": {
+      "add": "Add view",
+      "assignKey": "Change the key of a view",
+      "clearStart": "Clear start view",
+      "delete": "Delete view",
+      "recall": "Recall the view of a key",
+      "recallById": "Recall saved view",
+      "rename": "Rename view",
+      "save": "Save view on a key",
+      "setStart": "Set as start view",
+      "update": "Update view",
+      "isolate": "Isolate a body, sketch, component or selection set",
+      "endIsolation": "End the isolation"
+    },
+    "align": {
+      "create": "Align bodies",
+      "edit": "Edit an alignment"
+    },
+    "animation": {
+      "create": "Make an animation",
+      "rename": "Rename an animation",
+      "duplicate": "Duplicate an animation",
+      "delete": "Delete an animation",
+      "setStartView": "Set the starting view again",
+      "addMoves": "Add a move",
+      "editMoves": "Change several moves at once",
+      "changeMove": "Change a move",
+      "deleteMove": "Delete a move",
+      "retargetMove": "Choose another target for a move"
+    },
+    "appearance": {
+      "open": "Open the appearance dialog",
+      "delete": "Remove an appearance from the project"
+    },
+    "brokenReferences": {
+      "open": "Show broken references"
+    },
+    "chamfer": {
+      "create": "Chamfer",
+      "edit": "Edit a chamfer"
+    },
+    "clipboard": {
+      "copy": "Copy bodies or sketch elements",
+      "paste": "Paste the copy at the pointer"
+    },
+    "coil": {
+      "create": "Create a coil",
+      "edit": "Edit a coil"
+    },
+    "combine": {
+      "create": "Combine",
+      "edit": "Edit a combination"
+    },
+    "component": {
+      "activate": "Activate a component",
+      "create": "New component",
+      "delete": "Delete a component",
+      "dissolve": "Dissolve a component",
+      "fromGroup": "Turn a group into a component",
+      "moveBodies": "Move bodies into a component",
+      "rename": "Rename a component",
+      "setColor": "Change the colour of a component",
+      "setParent": "Put a component into another one",
+      "setVisible": "Show or hide a component"
+    },
+    "construction": {
+      "setVisible": "Show or hide construction geometry"
+    },
+    "constructionPlane": {
+      "create": "Create a construction plane",
+      "edit": "Edit a construction plane"
+    },
+    "constructionAxis": {
+      "create": "Create a construction axis",
+      "edit": "Edit a construction axis"
+    },
+    "constructionPoint": {
+      "create": "Create a construction point",
+      "edit": "Edit a construction point"
+    },
+    "coordinateSystem": {
+      "create": "Create a coordinate system",
+      "edit": "Edit a coordinate system"
+    },
+    "curve3d": {
+      "create": "Create a 3D curve",
+      "edit": "Edit a 3D curve"
+    },
+    "draft": {
+      "create": "Draft",
+      "edit": "Edit a draft"
+    },
+    "drawing": {
+      "create": "Create drawing",
+      "rename": "Rename drawing",
+      "delete": "Delete drawing",
+      "setWay": "Change the way of dimensioning",
+      "setPaper": "Change paper size",
+      "setScale": "Change drawing scale",
+      "setSight": "Set visible edges",
+      "setGrain": "Set grain direction",
+      "setTitle": "Change title block and notes",
+      "setLogo": "Change the logo of the title block",
+      "setProjection": "Set the projection method",
+      "view": {
+        "add": "Add view",
+        "remove": "Remove view",
+        "move": "Move view",
+        "set": "Set up view",
+        "section": "Make section",
+        "editSection": "Change cutting line",
+        "detail": "Make detail",
+        "editDetail": "Change detail",
+        "shorten": "Shorten view",
+        "addAuxiliary": "Add auxiliary view",
+        "setHalf": "Set half section",
+        "addBrokenOut": "Add broken-out section",
+        "editBrokenOut": "Edit broken-out section",
+        "removeBrokenOut": "Remove broken-out section",
+        "addExploded": "Add exploded view",
+        "setExplode": "Set exploded view",
+        "setBreaks": "Set breaks of the view"
+      },
+      "whole": "Do not cut",
+      "sheet": {
+        "add": "Add sheet",
+        "remove": "Remove sheet",
+        "rename": "Rename sheet",
+        "move": "Move sheet",
+        "addExploded": "Add sheet with exploded view"
+      },
+      "parts": {
+        "make": "Make parts list",
+        "accept": "Accept changes of the parts list",
+        "edit": "Change row of the parts list"
+      },
+      "balloon": {
+        "add": "Set missing numbers",
+        "move": "Move number",
+        "delete": "Delete number"
+      },
+      "callout": {
+        "add": "Add note",
+        "edit": "Change note",
+        "delete": "Delete note"
+      },
+      "symbol": {
+        "add": "Add sign",
+        "set": "Change sign",
+        "confirm": "Confirm sign",
+        "delete": "Delete sign"
+      },
+      "centre": {
+        "add": "Add centre line",
+        "delete": "Delete centre line"
+      },
+      "shape": {
+        "add": "Draw shape",
+        "set": "Change shape",
+        "delete": "Delete shape"
+      },
+      "sketch": {
+        "create": "Start sketch on the sheet",
+        "edit": "Edit sketch on the sheet",
+        "set": "Change the lines of the sketch",
+        "delete": "Delete sketch on the sheet"
+      },
+      "picture": {
+        "add": "Place picture on the sheet",
+        "set": "Change picture",
+        "delete": "Delete picture"
+      },
+      "revision": {
+        "add": "Add revision",
+        "set": "Change revision",
+        "delete": "Delete revision"
+      },
+      "revisionMark": {
+        "add": "Add revision mark",
+        "set": "Change revision mark",
+        "delete": "Delete revision mark"
+      },
+      "holeTable": {
+        "add": "Add hole table",
+        "move": "Move hole table",
+        "confirm": "Accept changed holes",
+        "removeRow": "Take hole out of the hole table",
+        "delete": "Delete hole table"
+      },
+      "dimension": {
+        "add": "Add dimension",
+        "move": "Move dimension",
+        "set": "Label dimension",
+        "delete": "Delete dimension",
+        "reattach": "Pick the reference of a dimension again",
+        "confirm": "Accept changed dimensions",
+        "renew": "Make automatic dimensions again",
+        "angle": "Measure angle",
+        "thickness": "Measure thickness",
+        "setTolerance": "Change tolerance of a dimension",
+        "copyTolerance": "Copy tolerance",
+        "addChain": "Add chain dimensions",
+        "addBaseline": "Add baseline dimensions",
+        "addChamfer": "Dimension chamfer",
+        "addOrdinate": "Add ordinate dimensions"
+      }
+    },
+    "emboss": {
+      "create": "Emboss",
+      "edit": "Edit emboss"
+    },
+    "explode": {
+      "setOffsets": "Drag parts further in the exploded view",
+      "reset": "Reset what was dragged in the exploded view"
+    },
+    "export": {
+      "open": "Open the export dialog",
+      "run": "Export (without a dialog)"
+    },
+    "fillet": {
+      "create": "Fillet",
+      "edit": "Edit a fillet"
+    },
+    "film": {
+      "start": "Render a film",
+      "pause": "Pause the film",
+      "resume": "Resume the film"
+    },
+    "hole": {
+      "create": "Create holes",
+      "edit": "Edit holes"
+    },
+    "import": {
+      "open": "Open import dialog"
+    },
+    "joint": {
+      "create": "Connect two parts",
+      "rename": "Rename a connection",
+      "delete": "Delete a connection",
+      "move": "Move a connection",
+      "toRest": "Put a connection to rest",
+      "setLimits": "Set the limits of a connection",
+      "setSuppressed": "Suppress or switch on a connection",
+      "setVisible": "Show or hide the sign of a connection",
+      "link": "Link connections"
+    },
+    "lamp": {
+      "create": "Add a lamp",
+      "set": "Adjust a lamp",
+      "rename": "Rename a lamp",
+      "delete": "Delete a lamp",
+      "setTarget": "Aim a lamp",
+      "setSeat": "Move a lamp"
+    },
+    "light": {
+      "set": "Adjust a light"
+    },
+    "lightGroup": {
+      "create": "Make a light group",
+      "rename": "Rename a light group",
+      "delete": "Break up a light group",
+      "add": "Add to a light group",
+      "remove": "Take out of the light group",
+      "set": "Adjust a light group",
+      "setColor": "Give everything in the light group this colour",
+      "setGradient": "Set the colour gradient of the light group"
+    },
+    "linkedPart": {
+      "insert": "Insert a part from a file",
+      "takeOver": "Get the new state",
+      "look": "Look for new states",
+      "openFile": "Open the file of the part",
+      "detach": "Detach a part from the file"
+    },
+    "loft": {
+      "create": "Loft",
+      "edit": "Edit a loft"
+    },
+    "material": {
+      "open": "Open the physical material dialog"
+    },
+    "meshImport": {
+      "create": "Insert mesh",
+      "edit": "Edit a mesh"
+    },
+    "mirror": {
+      "create": "Mirror",
+      "edit": "Edit a mirror"
+    },
+    "move": {
+      "create": "Move or copy bodies",
+      "edit": "Edit a move"
+    },
+    "occurrence": {
+      "insert": "Insert the same part again",
+      "copy": "Independent copy of a part",
+      "makeIndependent": "Make a part independent",
+      "move": "Move a part",
+      "place": "Move and turn parts",
+      "setFixed": "Hold or release a part",
+      "setVisible": "Show or hide an inserted part",
+      "rename": "Rename an inserted part",
+      "delete": "Delete an inserted part",
+      "putBack": "Connect a part to its surroundings",
+      "together": "Make parts built together move as one"
+    },
+    "offsetFace": {
+      "create": "Offset face",
+      "edit": "Edit a face offset"
+    },
+    "parameters": {
+      "open": "Open the parameters dialog",
+      "exportCsv": "Export the parameters as a CSV file",
+      "importCsv": "Import parameters from a CSV file",
+      "apply": "Set several values together"
+    },
+    "pattern": {
+      "create": "Pattern",
+      "edit": "Edit a pattern"
+    },
+    "pipe": {
+      "create": "Create a pipe",
+      "edit": "Edit a pipe"
+    },
+    "box": {
+      "create": "Create a box",
+      "edit": "Edit a box"
+    },
+    "cylinder": {
+      "create": "Create a cylinder",
+      "edit": "Edit a cylinder"
+    },
+    "sphere": {
+      "create": "Create a sphere",
+      "edit": "Edit a sphere"
+    },
+    "torus": {
+      "create": "Create a torus",
+      "edit": "Edit a torus"
+    },
+    "print": {
+      "open": "3D print: choose bodies and quality",
+      "run": "3D print (without a dialog)"
+    },
+    "remove": {
+      "create": "Remove",
+      "edit": "Edit a removal"
+    },
+    "model": {
+      "recomputeAll": "Recompute all"
+    },
+    "render": {
+      "start": "Render a picture",
+      "cancel": "Stop rendering",
+      "setLight": "Change the light of pictures",
+      "loadLight": "Load your own light",
+      "removeLight": "Remove your own light",
+      "setGround": "Change the ground of pictures",
+      "setCamera": "Change shape and lens",
+      "image": {
+        "list": "List the rendered pictures",
+        "delete": "Delete a rendered picture"
+      }
+    },
+    "replaceFace": {
+      "create": "Replace face",
+      "edit": "Edit a face replacement"
+    },
+    "revolve": {
+      "create": "Revolve",
+      "edit": "Edit a revolution"
+    },
+    "scale": {
+      "create": "Scale",
+      "edit": "Edit a scaling"
+    },
+    "selectionSet": {
+      "create": "Make a selection set",
+      "rename": "Rename a selection set",
+      "replace": "Replace the content of a selection set",
+      "delete": "Delete a selection set",
+      "select": "Select a selection set"
+    },
+    "shell": {
+      "create": "Shell",
+      "edit": "Edit a shell"
+    },
+    "splitBody": {
+      "create": "Split body",
+      "edit": "Edit a body split"
+    },
+    "splitFace": {
+      "create": "Split face",
+      "edit": "Edit a face split"
+    },
+    "splitSilhouette": {
+      "create": "Split silhouette",
+      "edit": "Edit a silhouette split"
+    },
+    "sweep": {
+      "create": "Sweep",
+      "edit": "Edit a sweep"
+    },
+    "thicken": {
+      "create": "Thicken",
+      "edit": "Edit a thickening"
+    },
+    "thread": {
+      "create": "Create a thread",
+      "edit": "Edit a thread"
+    },
+    "rib": {
+      "create": "Create a rib",
+      "edit": "Edit a rib"
+    },
+    "web": {
+      "create": "Create a web",
+      "edit": "Edit a web"
+    }
+  }
+}

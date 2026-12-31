@@ -4,13 +4,14 @@
 //   npm run translations:work -- --lang it --area steps/hole --all   the same with the texts that are translated already
 //   npm run translations:apply -- --lang it <file> [<file> ...]   puts finished texts into translations/it/
 //
-// The work file is a list of { key, de, en, ... }. The finished file is a plain object: { "<key>": "<text>", ... }; a text with plural forms is an object
-// ({ "$plural": "count", "one": "...", ... }), and "$same": ["<key>", ...] names the texts that read like the English or German ones on purpose.
+// The work file is a list of { key, de, en, ... }; "note" is what translations/notes.json says about the text or the groups around it. The finished file
+// is a plain object: { "<key>": "<text>", ... }; a text with plural forms is an object ({ "$plural": "count", "one": "...", ... }), and
+// "$same": ["<key>", ...] names the texts that read like the English or German ones on purpose.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { integerCategories, PLURAL_KEY } from "../../app/src/i18n/plural.ts";
 import { localeOf } from "../../app/src/i18n/registry.ts";
-import { parseDataFile, putTexts, readDataFiles, SAME_KEY, type Translation } from "./files.ts";
+import { noteOf, parseDataFile, putTexts, readDataFiles, readNotes, SAME_KEY, type Translation } from "./files.ts";
 import { languageArg } from "./languages.ts";
 import { countedBy, lengthLimit } from "./rules.ts";
 import { filesOfSource, readSource, repoRoot, wordsOf } from "./source.ts";
@@ -20,10 +21,11 @@ const FLAGS_WITH_VALUE = new Set(["--lang", "--area"]);
 const valuesOf = (name: string): string[] => args.flatMap((a, i) => (a === name ? [args[i + 1] ?? ""] : []));
 const rest = args.filter((a, i) => !a.startsWith("--") && !FLAGS_WITH_VALUE.has(args[i - 1] ?? ""));
 
-async function work(): Promise<void> {
+function work(): void {
   const language = languageArg(valuesOf("--lang")[0]);
-  const source = await readSource();
+  const source = readSource();
   const files = filesOfSource(source);
+  const notes = readNotes();
   const areas = valuesOf("--area").map((a) => `${a.replace(/\.json$/, "")}.json`);
   for (const area of areas) if (!files.has(area)) throw new Error(`There is no area "${area}". There are: ${[...files.keys()].join(", ")}`);
   const have = new Map(readDataFiles(language).flatMap((f) => [...f.texts]));
@@ -37,11 +39,13 @@ async function work(): Promise<void> {
     }
     const entries = open.map((key) => {
       const { de, en } = source.get(key)!;
+      const note = noteOf(key, notes);
       const counter = key.startsWith("setup.") ? undefined : countedBy(key, source);
       return {
         key,
         de,
         en,
+        ...(note !== undefined ? { note } : {}),
         ...(have.has(key) ? { now: have.get(key) } : {}),
         ...(forms.length > 2 && counter !== undefined ? { plural: { [PLURAL_KEY]: counter, forms } } : {}),
         maxLength: Math.max(lengthLimit(de.length), lengthLimit(en.length)),
@@ -54,10 +58,10 @@ async function work(): Promise<void> {
   }
 }
 
-async function apply(): Promise<void> {
+function apply(): void {
   const language = languageArg(valuesOf("--lang")[0]);
   if (rest.length === 0) throw new Error("Name the files with the finished texts.");
-  const source = await readSource();
+  const source = readSource();
   for (const path of rest) {
     // Read like a data file: flat keys with dots come out as the same full keys, and a key that stands twice is named.
     const file = parseDataFile(path, readFileSync(path, "utf8"));
@@ -72,8 +76,8 @@ async function apply(): Promise<void> {
 }
 
 try {
-  if (command === "work") await work();
-  else if (command === "apply") await apply();
+  if (command === "work") work();
+  else if (command === "apply") apply();
   else throw new Error('Say "work" or "apply".');
 } catch (error) {
   console.error((error as Error).message);

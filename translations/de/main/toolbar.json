@@ -1,0 +1,39 @@
+{
+  "main": {
+    "toolbar": {
+      "label": "Werkzeugleiste",
+      "tabs": "Werkzeugreiter",
+      "tabBody": "Körper",
+      "tabSketch": "Skizze",
+      "groupCreate": "Erstellen",
+      "groupModify": "Ändern",
+      "groupConstruct": "Konstruktion",
+      "groupInspect": "Prüfen",
+      "groupInsert": "Einfügen",
+      "moreTools": "{group}: weitere Werkzeuge",
+      "moreToolsRunning": "{group}: weitere Werkzeuge, „{tool}“ läuft",
+      "groupSketch": "Skizzenwerkzeuge",
+      "sketch": "Skizze",
+      "revolve": "Drehen",
+      "hole": "Bohrung",
+      "notYet": "Kommt in einer späteren Version.",
+      "engineNotReady": "Die Engine ist gerade nicht bereit.",
+      "pickPlane": "Skizze erstellen: eine Ebene oder ebene Fläche wählen",
+      "finishSketch": "Skizze beenden",
+      "finishFirst": "Beende zuerst die Skizze.",
+      "noProfile": "Zum Extrudieren braucht es eine fertige Skizze mit mindestens einer geschlossenen Fläche oder einen Körper mit einer ebenen Fläche.",
+      "commandRunning": "Bestätige oder beende zuerst die offene Funktion.",
+      "dialogOpen": "Ein Dialog ist offen. Bestätige oder schließe ihn zuerst.",
+      "changeRunning": "Eine Änderung läuft gerade. Versuche es gleich noch einmal.",
+      "dialogNotOpened": "Der Dialog konnte nicht geöffnet werden.",
+      "pressPull": "Drücken/Ziehen",
+      "pressPullTip": "Drücken/Ziehen: eine Fläche entlang ihrer Normalen verschieben, die Nachbarflächen folgen",
+      "delete": "Löschen",
+      "deleteTip": "Löschen: das gewählte Objekt samt den Schritten, die es erzeugt haben, aus dem Dokument nehmen",
+      "recompute": "Alle berechnen",
+      "recomputeTip": "Alle berechnen: das ganze Teil von Grund auf neu aufbauen",
+      "parameters": "Parameter ändern",
+      "parametersTip": "Parameter, Formeln und Kommentare ansehen und ändern"
+    }
+  }
+}

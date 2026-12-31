@@ -2,7 +2,7 @@ using HalfCube.Setup.Localization;
 
 namespace HalfCube.Setup;
 
-/// <summary>Every text of the setup by its key. The words are in Localization/de.json and en.json and, for every other language, in translations/&lt;id&gt;/setup.json.</summary>
+/// <summary>Every text of the setup by its key. The words are in translations/&lt;id&gt;/setup.json, one file per language.</summary>
 internal static class SetupTexts
 {
     public static readonly Msg WindowTitle = new("install.windowTitle");

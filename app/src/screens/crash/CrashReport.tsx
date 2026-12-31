@@ -1,10 +1,11 @@
 // "Report this error" on the crash page: the same report as in the program's window, drawn without any of its parts. Always English: the words come straight from
-// the English text file, not through the app's translation, and the colours from crash.css. What can fail here (the bridge, the open document's names) is asked
+// the English text files (the report's own and crash-page.en.json), not through the app's translation, and the colours from crash.css. What can fail here (the bridge, the open document's names) is asked
 // carefully and simply missing then.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { branding } from "../../branding.ts";
 import { sandboxLevelStore } from "../../engine/sandbox-level.ts";
-import english from "../../i18n/en/main/report.ts";
+import english from "../../../../translations/en/main/report.json" with { type: "json" };
+import page from "./crash-page.en.json" with { type: "json" };
 import { lockedReason } from "../../platform-limits.ts";
 import { getDesktopBridge } from "../../platform.ts";
 import { documentNames } from "../../report/known-names.ts";
@@ -22,7 +23,7 @@ import { CrashScroll } from "./CrashScroll.tsx";
 
 /** A text of the English file by its key, with its placeholders filled in. */
 export const crashTexts: ReportTexts = (key, params) => {
-  let value: unknown = english.report;
+  let value: unknown = english.main.report;
   for (const part of key.split(".")) value = (value as Record<string, unknown>)[part];
   const filled: Record<string, string | number> = { product: branding.name, ...params };
   return String(value).replace(/\{(\w+)\}/g, (all, name: string) => String(filled[name] ?? all));
@@ -64,8 +65,8 @@ export function CrashCopy({ getText, label, primary = false }: { getText: () => 
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const texts = [
     { id: "idle", text: label },
-    { id: "copied", text: "Copied" },
-    { id: "failed", text: "Not copied" },
+    { id: "copied", text: page.copied },
+    { id: "failed", text: page.notCopied },
   ] as const;
   return (
     <>
@@ -88,7 +89,7 @@ export function CrashCopy({ getText, label, primary = false }: { getText: () => 
         </span>
       </button>
       <span role="status" className="pcc-only-read">
-        {state === "copied" ? "Copied" : state === "failed" ? "Not copied" : ""}
+        {state === "copied" ? page.copied : state === "failed" ? page.notCopied : ""}
       </span>
     </>
   );
@@ -246,7 +247,7 @@ function CrashReportWindow({ state }: { state: ReportState }) {
                 <code>{failure.systemText}</code>
               </p>
               <div className="pcc-actions">
-                <CrashCopy getText={() => `${failure.title} (${failure.code})\n\n${failure.text}\n${failure.systemText}`} label="Copy error" />
+                <CrashCopy getText={() => `${failure.title} (${failure.code})\n\n${failure.text}\n${failure.systemText}`} label={page.copyError} />
                 <CrashCopy getText={asText} label={w("copy")} />
                 <button type="button" className="pcc-btn" onClick={save}>
                   {w("save")}
@@ -265,7 +266,7 @@ function CrashReportWindow({ state }: { state: ReportState }) {
           {canSend ? (
             <>
               <button type="button" className="pcc-btn" onClick={session.close}>
-                {sent ? w("done") : "Cancel"}
+                {sent ? w("done") : page.cancel}
               </button>
               <button type="button" className="pcc-btn pcc-btn-primary" disabled={locked || state.cleaning} onClick={() => void session.send(facts, labels)} data-testid="report-send">
                 {sent ? w("sent") : w("send")}
@@ -300,7 +301,8 @@ export function CrashReportButton({ error }: { error: { name: string; message: s
     <>
       <button type="button" className="pcc-btn" disabled={locked} onClick={open} data-testid="crash-report">
         {bug}
-        Report this error{locked ? " (only in the program)" : ""}
+        {page.reportError}
+        {locked ? ` ${page.onlyInProgram}` : ""}
       </button>
       {state.open ? <CrashReportWindow state={state} /> : null}
     </>

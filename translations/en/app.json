@@ -1,0 +1,6 @@
+{
+  "app": {
+    "notAvailableTitle": "Not available yet",
+    "notAvailableOpen": "Opening files is not possible in this view because no file service runs here (an example view without an engine). In the program this button opens a .hcube file."
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "main": {
+    "timeline": {
+      "label": "Zeitleiste",
+      "empty": "Noch keine Schritte. Der erste Schritt entsteht mit der Skizze.",
+      "expand": "Schritte der Skizze „{name}“ zeigen",
+      "collapse": "Schritte der Skizze „{name}“ ausblenden",
+      "position": "Stand: Schritt {current} von {total}",
+      "stepFailed": "{name}: Schritt fehlgeschlagen",
+      "stepWarning": "{name}: Schritt mit Warnung",
+      "draft": "{name} (in Arbeit)",
+      "subLine": "Linie",
+      "subConstruction": "Hilfslinie",
+      "subRectangle": "Rechteck",
+      "subCircle": "Kreis",
+      "subConstructionNamed": "{name} (Hilfslinie)",
+      "constraints": {
+        "coincident": "Koinzident",
+        "pointOnCurve": "Punkt auf Kurve",
+        "horizontal": "Horizontal",
+        "vertical": "Vertikal",
+        "parallel": "Parallel",
+        "perpendicular": "Senkrecht",
+        "equal": "Gleich",
+        "fix": "Fixiert",
+        "tangent": "Tangential",
+        "midpoint": "Mittelpunkt",
+        "concentric": "Konzentrisch",
+        "collinear": "Kollinear",
+        "symmetric": "Symmetrisch",
+        "curvature": "Krümmung",
+        "polygon": "Polygon"
+      }
+    }
+  }
+}

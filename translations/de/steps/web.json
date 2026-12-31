@@ -1,0 +1,13 @@
+{
+  "steps": {
+    "web": {
+      "title": "Steg",
+      "toolLabel": "Steg",
+      "toolTip": "Steg: je eine Wand entlang jeder gewählten Kurve oder Kante, die bis zum Körper wächst und mit ihm verbunden wird",
+      "dialogLabel": "Steg",
+      "close": "Fenster „Steg“ schließen",
+      "stepName": "Steg{n}",
+      "curvesHint": "Jede Kurve wird eine eigene Wand; die Kurven müssen keine Kette bilden."
+    }
+  }
+}

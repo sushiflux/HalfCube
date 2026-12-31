@@ -1,0 +1,8 @@
+{
+  "settingsFile": {
+    "damagedTitle": "The settings could not be read",
+    "damagedText": "The settings file was damaged. {product} kept it as “{name}” in the same folder and started over with the default settings. Set your settings again in the settings dialog.",
+    "unsavedTitle": "Settings are not being saved",
+    "unsavedText": "{product} cannot open or write the settings file, for example because the disk is full or the folder is locked. Your settings apply until you quit; after that, changes are lost. The message below gives the reason."
+  }
+}

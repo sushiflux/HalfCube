@@ -1,0 +1,23 @@
+{
+  "loading": {
+    "earlyAccess": "Early access",
+    "ready": "Ready",
+    "progress": "Progress",
+    "start": {
+      "engineActive": "Starting the engine",
+      "engineDone": "Engine started",
+      "kernelActive": "Checking the geometry kernel",
+      "kernelDone": "Geometry kernel ready",
+      "solverActive": "Checking the sketch solver",
+      "solverDone": "Sketch solver ready",
+      "engineSlow": "This takes longer than usual. After a restart of the PC or an update, Windows often checks the program files first; then it goes on by itself.",
+      "slow": "This takes longer than usual."
+    },
+    "panel": {
+      "startingTitle": "Starting the engine",
+      "restartingTitle": "Restarting the engine",
+      "restartingNote": "This happens automatically, you do not need to do anything.",
+      "failedTitle": "The engine is not available"
+    }
+  }
+}

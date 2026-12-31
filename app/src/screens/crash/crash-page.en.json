@@ -1,0 +1,17 @@
+{
+  "kicker": "Unexpected error",
+  "title": "Something went wrong",
+  "lead": "{product} hit a problem it could not recover from and had to stop showing this screen. Reloading usually helps. If it happens again, use “Report this error”: you see exactly what is sent before anything leaves your computer.",
+  "noMessage": "(no message)",
+  "showDetails": "Show technical details",
+  "hideDetails": "Hide technical details",
+  "detailsHeading": "Technical details",
+  "copyDetails": "Copy details",
+  "copyError": "Copy error",
+  "copied": "Copied",
+  "notCopied": "Not copied",
+  "reload": "Reload",
+  "cancel": "Cancel",
+  "reportError": "Report this error",
+  "onlyInProgram": "(only in the program)"
+}

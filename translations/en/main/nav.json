@@ -1,0 +1,38 @@
+{
+  "main": {
+    "nav": {
+      "label": "View bar",
+      "orbit": "Orbit",
+      "pan": "Pan",
+      "zoom": "Zoom",
+      "fit": "Fit all",
+      "fitSelection": "Zoom to selection",
+      "fitSelectionNone": "Zoom to selection · select something first",
+      "fitSelectionNoExtent": "Zoom to selection · the selected item has no extent in the view",
+      "fitSelectionEmpty": "Zoom to selection: the selection has no extent to zoom to",
+      "display": "Display",
+      "grid": "Grid",
+      "shaded": "Shaded",
+      "shadedHidden": "Shaded with hidden edges",
+      "shadedEdges": "Shaded with visible edges",
+      "wireframe": "Wireframe",
+      "wireframeHidden": "Wireframe with hidden edges",
+      "wireframeVisible": "Wireframe, visible edges only",
+      "projection": "Projection",
+      "projPerspective": "Perspective",
+      "projOrthographic": "Orthographic",
+      "orbitFree": "Free orbit",
+      "orbitFreeHint": "In any direction, also upside down",
+      "orbitFixed": "Orbit with a fixed up axis",
+      "orbitFixedHint": "Z stays vertical, the horizon stays level",
+      "orbitChoose": "Choose the kind of orbit",
+      "displayTip": "Display · {style}, {projection}",
+      "gridOn": "Grid · on, click to hide",
+      "gridOff": "Grid · off, click to show",
+      "allOpaque": "All opaque",
+      "allOpaqueHint": "Sets every see-through body back to 0 % transparency, in one step",
+      "allOpaqueNone": "No body is see-through",
+      "modeHint": "Drag with the left mouse button held. Click again or press Esc to stop."
+    }
+  }
+}

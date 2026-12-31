@@ -1,0 +1,15 @@
+{
+  "engineProblem": {
+    "engine_start_failed": "The engine could not be started",
+    "engine_download_stalled": "The engine does not arrive: no more data is coming in. Check your internet connection",
+    "engine_compile_stalled": "The browser does not get done setting up the engine",
+    "engine_refused": "The engine refused the connection",
+    "engine_crashed": "The engine crashed",
+    "engine_hung": "The engine stopped responding",
+    "engine_connection_lost": "The connection to the engine broke",
+    "kernel_selftest_failed": "The geometry kernel self-test failed",
+    "solver_selftest_failed": "The sketch solver self-test failed",
+    "engine_command_failed": "The engine rejected a startup command",
+    "engine_restart_limit": "The engine was restarted too often, automatic restarts stopped"
+  }
+}

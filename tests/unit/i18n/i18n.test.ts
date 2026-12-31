@@ -26,7 +26,7 @@ function flatten(node: unknown, prefix = ""): Map<string, string> {
 
 const placeholders = (text: string): string[] => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? "").sort();
 
-describe("catalogue parity (the type system already rejects a missing key; this checks at run time)", () => {
+describe("catalogue parity (the check before the build already rejects a missing key; this looks at the catalogues of the running program)", () => {
   const de = flatten(catalogues.de);
   const en = flatten(catalogues.en);
 

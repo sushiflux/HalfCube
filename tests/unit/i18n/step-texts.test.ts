@@ -1,16 +1,15 @@
-// The texts of the step kinds: one file per kind and language (i18n/de/<kind>.ts, i18n/en/<kind>.ts), put by the glob of core.ts at
-// steps.<kind>.* of the catalogue. The catalogue parity test (i18n.test.ts) already compares every key of both languages, the module
-// texts included; this test checks the mechanism itself: both languages have the same module files, each file lands under its own name,
-// and the product name is bound in them too. (A key that exists in only one language, or a misspelt key in a call, is a type error.)
+// The texts of the step kinds: one file per kind and language (translations/<language>/steps/<kind>.json), at steps.<kind>.* of the catalogue. That both
+// languages have the same keys, each in its file, is what scripts/i18n/catalogue.ts checks; this test holds the files against the catalogue the program
+// builds, and that the product name is filled in there. (A misspelt key in a call is a type error.)
 import { describe, expect, it } from "vitest";
-import { catalogues, lookup, stepMessages } from "../../../app/src/i18n/core.ts";
+import { catalogues, lookup } from "../../../app/src/i18n/core.ts";
 import type { MessageKey } from "../../../app/src/i18n/types.ts";
 
-const nameOf = (file: string) => file.replace(/^.*\/([^/]+)\.ts$/, "$1");
-const deFiles = Object.keys(import.meta.glob("../../../app/src/i18n/de/*.ts")).map(nameOf).sort();
-const enFiles = Object.keys(import.meta.glob("../../../app/src/i18n/en/*.ts")).map(nameOf).sort();
+const nameOf = (file: string) => file.replace(/^.*\/([^/]+)\.json$/, "$1");
+const deFiles = Object.keys(import.meta.glob("../../../translations/de/steps/*.json")).map(nameOf).sort();
+const enFiles = Object.keys(import.meta.glob("../../../translations/en/steps/*.json")).map(nameOf).sort();
 
-describe("the text modules of the step kinds", () => {
+describe("the text files of the step kinds", () => {
   it("exist in both languages under the same names", () => {
     expect(deFiles.length).toBeGreaterThan(0);
     expect(enFiles).toEqual(deFiles);
@@ -27,16 +26,11 @@ describe("the text modules of the step kinds", () => {
     expect(Object.keys(catalogues.en.steps).sort()).toEqual(deFiles);
   });
 
-  it("are read by the same lookup as the core texts", () => {
+  it("are read by the same lookup as every other text", () => {
     expect(lookup(catalogues.de, "steps.extrude.title")).toBe("Extrudieren");
     expect(lookup(catalogues.en, "steps.extrude.title")).toBe("Extrude");
     // The extrusion's texts moved here from main.extrude.*; nothing of them is left at the old place.
     expect(() => lookup(catalogues.de, "main.extrude.title" as MessageKey)).toThrow("Missing message");
-  });
-
-  it("name a module by its file name", () => {
-    expect(stepMessages({ "./de/extrude.ts": { a: "x" }, "./de/revolve.ts": { b: "y" } })).toEqual({ extrude: { a: "x" }, revolve: { b: "y" } });
-    expect(stepMessages({})).toEqual({});
   });
 
   it("have the product name bound like every other text", () => {

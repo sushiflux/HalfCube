@@ -1,0 +1,22 @@
+{
+  "main": {
+    "status": {
+      "ready": "Ready",
+      "selection": "Selection: {name}",
+      "noSelection": "Nothing selected",
+      "view": "View: {name}",
+      "viewOf": "View: {name} ({n} of {m})",
+      "viewCoupled": "{text} · coupled",
+      "unit": "Unit {unit}",
+      "problemsOne": "1 problem in the timeline",
+      "problems": "{count} problems in the timeline",
+      "problemsTitle": "Problems in the timeline",
+      "earlyAccess": "Early access",
+      "earlyAccessOpen": "Early access: open About {product}",
+      "sandboxWeak": "Less protection",
+      "sandboxWeakOpen": "The geometry kernel runs with less protection than intended: open About {product}",
+      "sketchOpen": "{name} is being edited",
+      "stepOpen": "{name} is being edited"
+    }
+  }
+}

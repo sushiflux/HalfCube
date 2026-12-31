@@ -4,13 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { branding } from "../../../app/src/branding.ts";
-import { duplicateKeys, formatDataFile, parseDataFile, readDataFiles } from "../../../scripts/i18n/files.ts";
+import { duplicateKeys, formatDataFile, noteOf, parseDataFile, readDataFiles, readNotes } from "../../../scripts/i18n/files.ts";
 import { renderGlossary, updateGlossary } from "../../../scripts/i18n/glossary-file.ts";
 import { fontCharacters, offeredText, readOffered, translatedLanguages, verdictOf } from "../../../scripts/i18n/languages.ts";
 import { checkTexts, countedBy, type Finding, type RuleContext } from "../../../scripts/i18n/rules.ts";
 import { fileOfKey, filesOfSource, readSource, type SourceText } from "../../../scripts/i18n/source.ts";
 
-const real = await readSource();
+const real = readSource();
 const glyphs = fontCharacters();
 
 const SOURCE = new Map<string, SourceText>([
@@ -132,6 +132,21 @@ describe("the data files", () => {
     expect(countedBy("steps.box.leftOne", SOURCE)).toBeUndefined();
     expect(countedBy("steps.box.hint", SOURCE)).toBeUndefined();
     expect([...real.keys()].filter((key) => countedBy(key, real) !== undefined).length).toBeGreaterThan(20);
+  });
+});
+
+describe("the notes for translators", () => {
+  it("are given for a text from the widest group to the text itself, and not at all where there is none", () => {
+    const notes = { steps: "Steps.", "steps.box": "A box.", "steps.box.title": "Short.", "steps.boxes": "Other." };
+    expect(noteOf("steps.box.title", notes)).toBe("Steps. A box. Short.");
+    expect(noteOf("steps.hole.title", notes)).toBe("Steps.");
+    expect(noteOf("sketch.tools.line", notes)).toBeUndefined();
+  });
+  it("of the repository reach the texts they are about", () => {
+    const notes = readNotes();
+    const reached = new Set([...real.keys()].flatMap((key) => key.split(".").map((_, i, parts) => parts.slice(0, i + 1).join("."))));
+    expect(Object.keys(notes).length).toBeGreaterThan(0);
+    expect(Object.keys(notes).filter((key) => !reached.has(key))).toEqual([]);
   });
 });
 

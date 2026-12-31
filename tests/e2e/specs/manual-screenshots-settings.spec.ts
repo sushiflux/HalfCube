@@ -6,15 +6,14 @@
 // protocol at 1280 x 800 CSS pixels and scale 2, theme "Präzision", light, the program in the language of the manual, made-up demo
 // parts only. The settings of a figure are stored in the program's settings file before the page loads, as the settings dialog would store them.
 import type { Page } from "@playwright/test";
-import { de } from "../../../app/src/i18n/de.ts";
-import { en } from "../../../app/src/i18n/en.ts";
 import { expect, test } from "../support/fixtures.ts";
 import {
   around, badge, capture, clearMarks, composeGrid, documentText, figureRunner, frame, languages, manualDisabled, openMain, pointerAway, restImageDone, saver, settle, standardView, worldPoint, type Point,
 } from "../support/manual-shots.ts";
 import { buildPartB, buildPartC } from "../support/manual-parts.ts";
+import { programTexts } from "../support/program-texts.ts";
 
-const catalogue = { de, en } as const;
+const catalogue = programTexts;
 
 /** The 3D view's box on the page. */
 const viewBox = async (page: Page) => (await page.getByTestId("viewport-host").boundingBox())!;

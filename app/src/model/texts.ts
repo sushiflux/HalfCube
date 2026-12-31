@@ -110,6 +110,9 @@ export function distinctNames(t: Translate, names: readonly string[]): string[] 
 /**
  * The translated headline of a problem. describe turns an id into what the user sees (e.g. "Senkrecht" or "Breite 20 mm"); without
  * it every id is named by its kind ("Linie, Kreis"), never shown.
+ *
+ * The problems of the steps draft, offset face, shell and replace face name faces by their stored names, which no text can show as the user knows
+ * them. Their texts therefore list no faces: the dialog marks the chosen ones in the view, and the engine's own sentence goes with its copied details.
  */
 export function problemText(t: Translate, problem: Problem, describe: (id: string) => string = (id) => elementWord(t, id), format: TextFormat = {}): string {
   const refs = distinctNames(t, (problem.refs ?? []).map(describe)).join(", ");

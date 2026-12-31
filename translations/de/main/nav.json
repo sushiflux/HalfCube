@@ -1,0 +1,38 @@
+{
+  "main": {
+    "nav": {
+      "label": "Ansichtsleiste",
+      "orbit": "Drehen",
+      "pan": "Verschieben",
+      "zoom": "Zoomen",
+      "fit": "Alles zeigen",
+      "fitSelection": "Zoom auf Auswahl",
+      "fitSelectionNone": "Zoom auf Auswahl · erst etwas auswählen",
+      "fitSelectionNoExtent": "Zoom auf Auswahl · das Ausgewählte hat keine Größe in der Ansicht",
+      "fitSelectionEmpty": "Zoom auf Auswahl: Die Auswahl hat keine Größe, auf die sich zoomen ließe",
+      "display": "Darstellung",
+      "grid": "Raster",
+      "shaded": "Schattiert",
+      "shadedHidden": "Schattiert mit verdeckten Kanten",
+      "shadedEdges": "Schattiert mit sichtbaren Kanten",
+      "wireframe": "Drahtgitter",
+      "wireframeHidden": "Drahtgitter mit verdeckten Kanten",
+      "wireframeVisible": "Drahtgitter, nur sichtbare Kanten",
+      "projection": "Projektion",
+      "projPerspective": "Perspektivisch",
+      "projOrthographic": "Orthografisch",
+      "orbitFree": "Frei drehen",
+      "orbitFreeHint": "In jede Richtung, auch über Kopf",
+      "orbitFixed": "Drehen mit fester Hochachse",
+      "orbitFixedHint": "Z bleibt senkrecht, der Horizont waagrecht",
+      "orbitChoose": "Art des Drehens wählen",
+      "displayTip": "Darstellung · {style}, {projection}",
+      "gridOn": "Raster · an, Klick blendet aus",
+      "gridOff": "Raster · aus, Klick blendet ein",
+      "allOpaque": "Alle undurchsichtig",
+      "allOpaqueHint": "Setzt jeden durchsichtigen Körper auf 0 % Durchsichtigkeit zurück, in einem Schritt",
+      "allOpaqueNone": "Kein Körper ist durchsichtig",
+      "modeHint": "Mit gedrückter linker Maustaste ziehen. Noch einmal klicken oder Esc beendet das."
+    }
+  }
+}

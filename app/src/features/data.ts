@@ -2,6 +2,7 @@
 // docs/funktionen/funktionen.json (read by this module and published in the repository); nothing is copied. parseFeatures checks the
 // shape when the module loads, and a unit test feeds it the real file, so a broken entry fails CI instead of the program.
 import featuresFile from "../../../docs/funktionen/funktionen.json" with { type: "json" };
+import keyNamesFile from "./key-names.json" with { type: "json" };
 import { contentLanguage, type ContentLanguage, type Language } from "../i18n/registry.ts";
 
 /** A text of the overview. It exists in German and English; every other language shows the English one. */
@@ -80,10 +81,8 @@ export function keyCombos(key: string): string[] {
   return combos;
 }
 
-const keyNames: Record<ContentLanguage, Record<string, string>> = {
-  de: { Ctrl: "Strg", Shift: "Umschalt", Del: "Entf", Backspace: "Rücktaste", Enter: "Eingabe", Space: "Leertaste", Home: "Pos1", End: "Ende" },
-  en: {},
-};
+/** What the key caps say instead of the names in the file; a key that is not listed keeps its name. */
+const keyNames: Readonly<Record<ContentLanguage, Readonly<Record<string, string>>>> = keyNamesFile;
 
 /** The text of one key cap in the language, e.g. "Ctrl+Z" gives "Strg+Z" in German. */
 export function keyLabel(combo: string, language: Language): string {

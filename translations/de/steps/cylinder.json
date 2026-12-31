@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "cylinder": {
+      "title": "Zylinder",
+      "toolLabel": "Zylinder",
+      "toolTip": "Zylinder: ein Zylinder auf einer Ebene oder ebenen Fläche",
+      "dialogLabel": "Zylinder",
+      "close": "Fenster „Zylinder“ schließen",
+      "stepName": "Zylinder{n}"
+    }
+  }
+}

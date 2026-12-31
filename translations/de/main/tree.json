@@ -1,0 +1,38 @@
+{
+  "main": {
+    "tree": {
+      "label": "Browser",
+      "origin": "Ursprung",
+      "planeXy": "Oben (XY)",
+      "planeXz": "Vorne (XZ)",
+      "planeYz": "Rechts (YZ)",
+      "axisX": "X-Achse",
+      "axisY": "Y-Achse",
+      "axisZ": "Z-Achse",
+      "sketches": "Skizzen",
+      "bodies": "Körper",
+      "analyses": "Analysen",
+      "activeComponent": "Aktive Komponente",
+      "stepFailed": "Dieser Schritt ist fehlgeschlagen",
+      "stepWarning": "Dieser Schritt hat eine Warnung",
+      "expand": "Aufklappen",
+      "collapse": "Zuklappen",
+      "documentSettings": "Dokumenteinstellungen",
+      "units": "Einheiten",
+      "unitsSelect": "Einheit des Dokuments: {unit}",
+      "unitsList": "Einheit des Dokuments",
+      "unitChip": "Einheit {unit}",
+      "views": "Ansichten",
+      "hide": "{name} ausblenden",
+      "show": "{name} einblenden",
+      "eyeCovered": "{name}: ausgeblendet, weil der Ursprung ausgeblendet ist",
+      "eyeBusy": "Nicht ausgeführt: Es läuft gerade eine andere Änderung oder ein Dialog · gleich noch einmal versuchen",
+      "transparency": "Durchsichtigkeit {percent}",
+      "transparentBelow": "Enthält durchsichtige Körper",
+      "endedBy": "verbraucht von {step}",
+      "endedByRemoved": "entfernt von {step}",
+      "construction": "Konstruktion",
+      "curves3d": "3D-Kurven"
+    }
+  }
+}

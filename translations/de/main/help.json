@@ -1,0 +1,34 @@
+{
+  "main": {
+    "help": {
+      "button": "Handbuch",
+      "buttonTip": "Handbuch (F1)",
+      "buttonJump": "Handbuch, springt zu: {section}",
+      "panelName": "Handbuch",
+      "title": "Handbuch",
+      "toc": "Inhalt zeigen",
+      "tocHide": "Inhalt ausblenden",
+      "browser": "Im Browser öffnen",
+      "browserFailed": "Das Handbuch konnte nicht im Browser geöffnet werden: {message}",
+      "frameTitle": "Handbuch",
+      "resize": "Breite der Handbuch-Leiste ändern",
+      "loading": "Das Handbuch wird geladen.",
+      "missingTitle": "Das Handbuch ist nicht da",
+      "missingText": "Die Seiten des Handbuchs fehlen: {address} antwortet nicht. Sie gehören zum Programm. Installiere {product} neu, dann ist das Handbuch wieder da. Deine Projekte bleiben erhalten.",
+      "searchName": "Handbuch öffnen",
+      "searchAlias": "Hilfe Anleitung Dokumentation Buch F1 Handbuch Manual",
+      "more": "Mehr im Handbuch",
+      "playClip": "Clip abspielen",
+      "pauseClip": "Clip anhalten",
+      "clipLabel": "Kurzer Clip: {name}",
+      "cardLabel": "Hilfe zu {name}",
+      "settings": {
+        "tab": "Hilfe",
+        "cards": "Hilfe-Karten an Werkzeugen",
+        "cardsHelp": "Ein (Vorgabe): Zeigst du auf ein Werkzeug und wartest einen Moment, erscheint eine Karte mit Name, Taste und kurzer Erklärung. Aus: Es gibt nur den kleinen Hinweis mit dem Namen des Werkzeugs. Das Handbuch neben der Ansicht (Taste F1) bleibt immer erreichbar.",
+        "clips": "Clips in den Hilfe-Karten",
+        "clipsHelp": "Ein (Vorgabe): Bleibst du etwas länger auf dem Werkzeug, klappt unter dem Text ein kurzer Clip auf. Aus: Die Karte zeigt nur Text. Gilt nur, solange die Hilfe-Karten eingeschaltet sind."
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "main": {
+    "keyNames": {
+      "Ctrl": "Strg",
+      "Shift": "Umschalt",
+      "Alt": "Alt",
+      "Space": "Leertaste",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Tab": "Tab",
+      "Delete": "Entf",
+      "Backspace": "Rücktaste",
+      "Insert": "Einfg",
+      "Home": "Pos1",
+      "End": "Ende",
+      "PageUp": "Bild auf",
+      "PageDown": "Bild ab"
+    }
+  }
+}

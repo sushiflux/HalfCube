@@ -11,7 +11,7 @@
   },
   "main": "_build/desktop/main.cjs",
   "scripts": {
-    "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.desktop.json && tsc -p tsconfig.node.json",
+    "typecheck": "node scripts/i18n/catalogue.ts --check && tsc -p tsconfig.app.json && tsc -p tsconfig.desktop.json && tsc -p tsconfig.node.json",
     "lint": "oxlint --type-aware --deny-warnings app desktop config scripts services tests website playwright.config.ts playwright.demo.config.ts vite.config.ts vite.demo.config.ts vite.desktop.config.ts vitest.config.ts",
     "test": "vitest run",
     "test:e2e": "node tests/e2e/run.mjs",
@@ -20,6 +20,7 @@
     "check:notices": "node scripts/notices/generate.ts --check",
     "features": "node scripts/features/generate.ts",
     "check:features": "node scripts/features/generate.ts --check",
+    "texts": "node scripts/i18n/catalogue.ts",
     "check:translations": "node scripts/i18n/check.ts",
     "check:setup-layout": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/i18n/setup-layout.ps1",
     "check:text-room": "node scripts/i18n/text-room.mjs",

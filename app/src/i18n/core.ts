@@ -1,40 +1,20 @@
 // Translation core: no React, no DOM, so it can be tested on its own.
-// German and English are typed code of this folder. The other languages (registry.ts) are data files under translations/, loaded when one is used.
-import { de } from "./de.ts";
-import { en } from "./en.ts";
-import { bindProduct, isTree, overlay, putFiles, withPieces, type TextTree } from "./merge.ts";
+// The texts are data files under translations/<id>/. German and English belong to the bundle and are there at once; the other languages (registry.ts) are
+// loaded when one is used.
+import de from "./files/de.ts";
+import en from "./files/en.ts";
+import { bindProduct, isTree, overlay, putFiles, type TextTree } from "./merge.ts";
 import { isPluralText, pluralForm } from "./plural.ts";
 import { contentLanguage, isContentLanguage, isLanguage, localeOf, offeredLanguages, usesDecimalComma, type ContentLanguage, type Language } from "./registry.ts";
 import type { Preferences } from "../prefs/preferences.ts";
 import type { MessageKey, MessageParams, Messages } from "./types.ts";
 
-export { bindProduct, mergeSketchTexts, mergeTexts, PRODUCT_PLACEHOLDER, stepMessages } from "./merge.ts";
+export { bindProduct, PRODUCT_PLACEHOLDER } from "./merge.ts";
 
-// The texts of the step kinds: one file per kind and language (de/<kind>.ts, en/<kind>.ts), default-exporting the texts. The file name is the
-// kind, so a new kind's texts are found by being put there. They stand at steps.<kind>.* of the catalogue.
-const deSteps = import.meta.glob<unknown>("./de/*.ts", { eager: true, import: "default" });
-const enSteps = import.meta.glob<unknown>("./en/*.ts", { eager: true, import: "default" });
-// The texts of the sketch tools and shapes: one file per package and language (de/sketch/<name>.ts, en/sketch/<name>.ts), default-exporting
-// a piece of the sketch namespace ({ tools: {...}, prompt: {...}, ... }); every piece is put into sketch.* of the catalogue next to the core
-// texts of de.ts and en.ts. A key that two pieces (or a piece and the core texts) both set is a mistake in the code: it throws at load.
-const deSketch = import.meta.glob<unknown>("./de/sketch/*.ts", { eager: true, import: "default" });
-const enSketch = import.meta.glob<unknown>("./en/sketch/*.ts", { eager: true, import: "default" });
-// The same for the texts of the main window (de/main/<name>.ts, en/main/<name>.ts, put into main.*) and the titles of the commands that tool
-// packages bring (de/commands/<name>.ts, en/commands/<name>.ts, put into commands.*): a package adds its own files and never edits de.ts or en.ts.
-const deMain = import.meta.glob<unknown>("./de/main/*.ts", { eager: true, import: "default" });
-const enMain = import.meta.glob<unknown>("./en/main/*.ts", { eager: true, import: "default" });
-const deCommands = import.meta.glob<unknown>("./de/commands/*.ts", { eager: true, import: "default" });
-const enCommands = import.meta.glob<unknown>("./en/commands/*.ts", { eager: true, import: "default" });
-// The words of the engine's problem codes that a step kind brings: one file per kind and language (de/problem/<kind>.ts, en/problem/<kind>.ts),
-// default-exporting `{ <problem_code>: "text", ... }`; every piece is put into model.problem.* next to the core texts of de.ts and en.ts, so a
-// kind adds its own file and never edits de.ts or en.ts. A code that two files (or a file and the core texts) both set throws at load.
-const deProblem = import.meta.glob<unknown>("./de/problem/*.ts", { eager: true, import: "default" });
-const enProblem = import.meta.glob<unknown>("./en/problem/*.ts", { eager: true, import: "default" });
+/** German and English have every text of the catalogue: scripts/i18n/catalogue.ts checks it before the program is built. */
+const complete = (files: Readonly<Record<string, unknown>>): Messages => bindProduct(putFiles(Object.values(files))) as unknown as Messages;
 
-export const catalogues: Record<ContentLanguage, Messages> = {
-  de: bindProduct(withPieces(de, { steps: deSteps, sketch: deSketch, main: deMain, commands: deCommands, problem: deProblem })),
-  en: bindProduct(withPieces(en, { steps: enSteps, sketch: enSketch, main: enMain, commands: enCommands, problem: enProblem })),
-};
+export const catalogues: Record<ContentLanguage, Messages> = { de: complete(de), en: complete(en) };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // The translated languages: one chunk of the bundle each (files/<id>.ts gathers the data files of translations/<id>/), read from the program's own

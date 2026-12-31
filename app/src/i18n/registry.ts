@@ -1,6 +1,5 @@
 // The languages of the program. translations/languages.json is the list (the setup reads the same file): the id, the language's own name and the
-// locale for numbers and dates. German and English are typed code in this folder; every other language is a folder of data files under
-// translations/<id>/, which anybody can edit without touching code.
+// locale for numbers and dates. The texts of a language are the data files of translations/<id>/, which anybody can edit without touching code.
 //
 // A language is known when it is in the list, and offered when it is in translations/offered.generated.json: its files say they are complete and
 // "npm run check:translations" found nothing wrong (the script writes the list). Only an offered language appears in the settings and in the
@@ -11,7 +10,7 @@ import offeredFile from "../../../translations/offered.generated.json" with { ty
 /** A language the program knows, by its id ("de", "it"). */
 export type Language = keyof typeof languagesFile;
 
-/** The languages written in code: German is the source of every text, English stands in for whatever another language lacks. */
+/** The languages that always have every text: German is the source, English stands in for whatever another language lacks. */
 export type ContentLanguage = "de" | "en";
 
 export interface LanguageInfo {

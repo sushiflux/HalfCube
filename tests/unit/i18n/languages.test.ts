@@ -1,4 +1,4 @@
-// More languages than the two that are written in code: the list, what stands in for a missing text, plural forms, loading, and what the files of a
+// More languages than the two that always have every text: the list, what stands in for a missing text, plural forms, loading, and what the files of a
 // language have to look like so the program offers it.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

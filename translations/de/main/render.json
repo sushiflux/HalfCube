@@ -1,0 +1,168 @@
+{
+  "main": {
+    "render": {
+      "tab": "Bild",
+      "groupCamera": "Kamera",
+      "groupLook": "Aussehen",
+      "view": {
+        "label": "Ansicht",
+        "tip": "Eine gespeicherte Ansicht nehmen",
+        "none": "Speichere zuerst eine Ansicht im Browser unter „Ansichten“"
+      },
+      "format": {
+        "label": "Format",
+        "tip": "Form des Bildes: quer, quadratisch oder hoch"
+      },
+      "lens": {
+        "label": "Objektiv",
+        "tip": "Blickwinkel und Unschärfe"
+      },
+      "appearance": {
+        "label": "Erscheinungsbild",
+        "tip": "Farbe und Oberfläche ändern"
+      },
+      "aspect": {
+        "wide": "Quer",
+        "classic": "Klassisch",
+        "square": "Quadrat",
+        "portrait": "Hoch"
+      },
+      "angle": {
+        "label": "Blickwinkel",
+        "wide": "Weit",
+        "normal": "Normal",
+        "tele": "Fern"
+      },
+      "blur": "Unschärfe hinten",
+      "onlyInPicture": "Siehst du erst im Bild, nicht am Modell",
+      "start": "Bild rendern",
+      "startTip": "Startet sofort: {choice}",
+      "busy": "Es rechnet schon ein Bild",
+      "noBodies": "Blende zuerst einen Körper ein",
+      "choose": "Qualität und Größe ändern",
+      "qualityHeading": "Qualität",
+      "sizeHeading": "Größe",
+      "quality": {
+        "draft": "Entwurf",
+        "standard": "Standard",
+        "fine": "Fein",
+        "veryFine": "Sehr fein",
+        "ultra": "Ultrafein"
+      },
+      "qualityHint": {
+        "draft": "zum Ansehen",
+        "standard": "für fast alles",
+        "best": "dauert am längsten"
+      },
+      "size": {
+        "small": "HD",
+        "fullHd": "Full HD",
+        "wqhd": "WQHD",
+        "4k": "4K"
+      },
+      "measured": "So hat das letzte Bild {time} gedauert.",
+      "notMeasured": "Wie lange es dauert, steht hier nach dem ersten Bild.",
+      "badge": "Rendern",
+      "badgeFrame": "Bildausschnitt {format}",
+      "badgeNote": "Was im Rahmen liegt, kommt aufs Bild",
+      "barLabel": "Bild",
+      "pictureAlt": "Gerendertes Bild, {name}",
+      "preparing": "Das Modell wird vorbereitet",
+      "restSoon": "Restzeit folgt",
+      "rest": "noch etwa {time}",
+      "finishing": "Gleich fertig",
+      "stopping": "Wird abgebrochen",
+      "seconds": "{n} s",
+      "minutes": "{n} min",
+      "hours": "{h} h {n} min",
+      "cancel": "Abbrechen",
+      "done": "Fertig",
+      "saveAs": "Speichern unter…",
+      "save": "Speichern",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "copyFailed": "Nicht kopiert",
+      "delete": "Bild löschen",
+      "deleteTitle": "Bild löschen?",
+      "deleteText": "Das Bild „{name}“ wird aus dem Projekt gelöscht. Das lässt sich nicht rückgängig machen. Dein Modell bleibt, wie es ist.",
+      "deleteConfirm": "Löschen",
+      "stoppedAt": "Abgebrochen bei {percent}",
+      "stopped": "Abgebrochen",
+      "failed": "Kein Bild entstanden",
+      "dismiss": "Meldung schließen",
+      "smaller": "In {size} rendern",
+      "strip": "Bilder",
+      "model": "Modell",
+      "empty": "Deine Bilder und Filme erscheinen hier.",
+      "noPicture": "Kein Bild",
+      "unsaved": "Neue Bilder bleiben nur, wenn du das Projekt speicherst. Die automatische Sicherung enthält sie nicht.",
+      "light": "Licht",
+      "reset": "Zurücksetzen",
+      "moods": "Stimmung",
+      "mood": {
+        "studio": "Studio",
+        "window": "Fensterlicht",
+        "evening": "Abendsonne",
+        "dark": "Dunkel",
+        "own": "Eigenes Licht"
+      },
+      "ownLight": {
+        "dialogTitle": "Rundum-Foto als Licht öffnen",
+        "filterName": "Rundum-Fotos",
+        "unnamed": "Rundum-Foto",
+        "add": "Eigenes Licht…",
+        "addTip": "Nimm ein Rundum-Foto (.hdr oder .exr) als Licht",
+        "unavailable": "Nur im Programm möglich",
+        "reading": "Wird gelesen…",
+        "missing": "Fehlt. Warum?",
+        "replace": "Anderes Foto nehmen",
+        "remove": "Eigenes Licht entfernen",
+        "noShadow": "Schatten und Lichtfarbe kommen vom Rundum-Foto",
+        "noMirror": "Der Boden kommt vom Rundum-Foto und spiegelt nicht",
+        "onlyLight": "Das Rundum-Foto gibt nur noch Licht. Zu sehen sind dein Modell und sein Schatten.",
+        "otherProject": "Das Rundum-Foto wurde nicht geladen, weil inzwischen ein anderes Projekt offen ist."
+      },
+      "finer": "Feiner einstellen",
+      "direction": "Richtung",
+      "directionTip": "Dreht das Licht um das Modell herum",
+      "brightness": "Helligkeit",
+      "shadow": "Schatten",
+      "shadowWords": {
+        "low": "hart",
+        "middle": "mittel",
+        "high": "weich"
+      },
+      "warmth": "Lichtfarbe",
+      "warmthWords": {
+        "low": "kühl",
+        "middle": "neutral",
+        "high": "warm"
+      },
+      "ground": "Untergrund",
+      "mirror": "Boden spiegelt",
+      "noGround": "Ohne Hintergrund gibt es keinen Boden, nur den Schatten",
+      "transparent": "Ohne Hintergrund",
+      "transparentTip": "Das Bild wird durchsichtig, nur der Schatten bleibt. Gut für Webseiten und Kataloge.",
+      "running": "Bild entsteht",
+      "toPicture": "Zum Bild",
+      "readyElsewhere": "Das Bild ist fertig. Du findest es im Bereich Rendern.",
+      "failedElsewhere": "Es ist kein Bild entstanden. Warum, steht im Bereich Rendern.",
+      "cancelled": "Abgebrochen. Das Bild bleibt so, wie es bis dahin war.",
+      "cancelledEmpty": "Abgebrochen. Es war noch kein Bild da.",
+      "saved": "Gespeichert als {name}.",
+      "fileKind": "Bild",
+      "saveTitle": "Bild speichern",
+      "filterName": "PNG-Bild",
+      "saveUnavailable": "Speichern geht nur im Programm",
+      "device": {
+        "label": "Bilder rendern mit",
+        "auto": "Automatisch",
+        "cpu": "Nur Prozessor",
+        "help": "Automatisch nimmt das beste geeignete Gerät.",
+        "found": "Gefunden: {names}",
+        "oldDriver": "{name}: Der Treiber ist zu alt. Nötig ist mindestens Version {version}.",
+        "notUsable": "{name}: Zum Rendern nicht geeignet, oder der Treiber fehlt."
+      }
+    }
+  }
+}

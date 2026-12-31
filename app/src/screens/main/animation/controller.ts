@@ -7,7 +7,7 @@ import type { Insertion, TemplateInput } from "../../../animation/templates.ts";
 import { animationById, animationsOf, moveById, moveTargetKey, withAnimations } from "../../../document/animations.ts";
 import type { Animation, AnimationMove, HalfCubeDocument } from "../../../document/types.ts";
 import { nextAnimationName, type NewMove } from "../../../model/animation-edit.ts";
-import type { CommandResult } from "../../../commands/registry.ts";
+import type { CommandError, CommandResult } from "../../../commands/registry.ts";
 import { motionMarks } from "../joint-motion-marks.ts";
 import { emptyNames, rememberNames, type Names } from "./move-words.ts";
 import { applyEdit, editTargetKey, headOf, moveUnderHead, PREVIEW_ANIMATION, type AnimationEdit, type EditOutcome, type EditResult } from "./edit-model.ts";
@@ -63,8 +63,8 @@ export interface MoveContent {
   readonly hidden?: boolean;
 }
 
-/** "full": there is no room for it where the play head stands. */
-export type InsertOutcome = { readonly kind: "added"; readonly move: AnimationMove } | { readonly kind: "full" } | { readonly kind: "failed"; readonly message: string };
+/** "full": there is no room for it where the play head stands. "failed" with no error: no document is open. */
+export type InsertOutcome = { readonly kind: "added"; readonly move: AnimationMove } | { readonly kind: "full" } | { readonly kind: "failed"; readonly error: CommandError | null };
 
 interface Commands {
   run: (id: string, params: Record<string, unknown>, options?: { source: "ui" }) => Promise<CommandResult>;
@@ -299,7 +299,7 @@ export class AnimationController {
 
   private async writeInserted(build: (input: TemplateInput) => Insertion | null, shows: (insertion: Insertion) => ShowInserted): Promise<InsertOutcome> {
     const { context } = this;
-    if (!context) return { kind: "failed", message: "" };
+    if (!context) return { kind: "failed", error: null };
     this.pause();
     this.cancel();
     const input = this.templateInput();
@@ -312,7 +312,7 @@ export class AnimationController {
     const answer = existing
       ? await this.write("animation.addMoves", { id: existing.id, moves })
       : await this.write("animation.create", { name: nextAnimationName(context.doc, context.baseName), moves });
-    if (!answer.ok) return { kind: "failed", message: answer.error.message };
+    if (!answer.ok) return { kind: "failed", error: answer.error };
     const { animation } = answer.result as { animation: Animation };
     const first = animation.moves[animation.moves.length - moves.length]!;
     this.wanted = animation.id;

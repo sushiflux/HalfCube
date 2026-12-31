@@ -1,5 +1,5 @@
 // Every refusal of the sketch editor that a user can run into is worded in the user's language: it carries an InvalidCode with a German and an
-// English text (model/sketch-shape.ts, i18n/{de,en}/sketch/invalid.ts) and the dialog shows it under the title of what the user was making.
+// English text (model/sketch-shape.ts, translations/{de,en}/sketch.json) and the dialog shows it under the title of what the user was making.
 // A refusal without a code shows the editor's English message; that is allowed only where only a command or a script can reach it, and each
 // such place is listed here with the reason. The test reads the source: a new `new Invalid(...)` without a code, or a refusal outcome built by
 // hand without one, fails until it gets a code (or an entry below, with a reason). A listed place that no longer exists fails too.
@@ -7,6 +7,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { catalogues, makeState } from "../../../app/src/i18n/core.ts";
+import type { Messages } from "../../../app/src/i18n/types.ts";
 import { INVALID_CODES, type InvalidCode } from "../../../app/src/model/sketch-shape.ts";
 import { rejectText } from "../../../app/src/screens/sketch/reject-model.ts";
 import type { Rejection } from "../../../app/src/screens/sketch/session.ts";
@@ -225,6 +226,10 @@ describe("the refusals of the sketch editor", () => {
     // Exempt: the ones that pass on what an Invalid carries (invalidParts), and a formula's refusal (binding, worded by bindingRefusalText).
     expect(byHand.filter((line) => !/code|invalidParts|binding/.test(line)).map((line) => line.trim())).toEqual([]);
   });
+
+  // Fails to compile when a code has no text, or when a text belongs to no code.
+  type WordedCode = keyof Messages["sketch"]["reject"]["invalidCode"];
+  true satisfies [InvalidCode, WordedCode] extends [WordedCode, InvalidCode] ? true : never;
 
   it("have a German and an English text for every code, with the numbers the code lists and no other", () => {
     const placeholders = (text: string): string[] => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))].sort();

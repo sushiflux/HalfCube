@@ -3,7 +3,7 @@
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import english from "../../../app/src/i18n/en/main/report.ts";
+import english from "../../../translations/en/main/report.json" with { type: "json" };
 import { i18n } from "../../../app/src/i18n/runtime.ts";
 import { demoLimits } from "../../../app/src/demo/limits.ts";
 import { setPlatformLimits } from "../../../app/src/platform-limits.ts";
@@ -131,7 +131,7 @@ describe("the crash page's report", () => {
         else walk(inner as object, `${at}${key}.`);
       }
     };
-    walk(english.report, "");
+    walk(english.main.report, "");
     expect(keys.length).toBeGreaterThan(60);
     for (const key of keys) {
       const text = crashTexts(key as never, { length: 1, limit: 2, min: 3, name: "n", build: "b", driver: "d", amount: 4, width: 5, height: 6, scale: 7, number: "R", title: "T" });

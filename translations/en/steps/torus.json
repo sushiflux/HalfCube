@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "torus": {
+      "title": "Torus",
+      "toolLabel": "Torus",
+      "toolTip": "Torus: a ring centred on a plane or flat face",
+      "dialogLabel": "Torus",
+      "close": "Close the “Torus” window",
+      "stepName": "Torus{n}"
+    }
+  }
+}

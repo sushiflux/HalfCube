@@ -1,0 +1,37 @@
+{
+  "main": {
+    "search": {
+      "label": "Befehlssuche",
+      "field": "Befehl suchen",
+      "placeholder": "Befehl, Menü oder Einstellung suchen",
+      "list": "Treffer der Befehlssuche",
+      "groupRecent": "Zuletzt benutzt",
+      "groupTool": "Befehle",
+      "groupMenu": "Menü",
+      "groupSetting": "Einstellungen",
+      "recentMark": "Zuletzt benutzt",
+      "emptyTitle": "Noch nichts benutzt",
+      "emptyHint": "Tippe den Anfang eines Befehls, einer Menüfunktion oder einer Einstellung.",
+      "noneTitle": "Nichts gefunden",
+      "noneHint": "Probiere den Anfang eines Wortes, zum Beispiel „ver“ für Verrunden.",
+      "resultsOne": "1 Treffer",
+      "resultsMany": "{count} Treffer",
+      "hintMove": "wählen",
+      "hintRun": "ausführen",
+      "hintClose": "schließen",
+      "keyEnter": "Enter",
+      "keyEsc": "Esc",
+      "needsSketch": "Braucht eine offene Skizze.",
+      "noFiles": "Dateifunktionen gibt es nur im Desktop-Programm.",
+      "nothingToSave": "Es gibt nichts zu speichern.",
+      "nothingToUndo": "Es gibt nichts zum Rückgängigmachen.",
+      "nothingToRedo": "Es gibt nichts zum Wiederholen.",
+      "locSettings": "Einstellungen",
+      "locTitleBar": "Titelleiste",
+      "undoKeys": "Strg+Z",
+      "redoKeys": "Strg+Y",
+      "unavailableName": "{name}, nicht verfügbar: {reason}",
+      "ringEntry": "Alle Befehle suchen"
+    }
+  }
+}

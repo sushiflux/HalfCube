@@ -1,0 +1,375 @@
+{
+  "files": {
+    "menu": {
+      "label": "Datei",
+      "aria": "Dateimenü",
+      "new": "Neu",
+      "open": "Öffnen…",
+      "save": "Speichern",
+      "saveAs": "Speichern unter…",
+      "shortcutNew": "Strg+N",
+      "shortcutOpen": "Strg+O",
+      "shortcutSave": "Strg+S",
+      "shortcutSaveAs": "Strg+Umschalt+S"
+    },
+    "tab": {
+      "unsaved": "Ungespeicherte Änderungen"
+    },
+    "when": {
+      "today": "heute, {time}",
+      "yesterday": "gestern, {time}",
+      "other": "{date}, {time}",
+      "sinceWithAgo": "{when} ({ago})"
+    },
+    "nativeDialog": {
+      "openTitle": "Projekt öffnen",
+      "saveTitle": "Projekt speichern",
+      "filterName": "{product}-Projekt",
+      "partTitle": "Teil aus Datei: Datei wählen",
+      "importFilterName": "STEP, IGES, 3MF, STL, OBJ",
+      "importProjectFilterName": "{product}-Projekt, STEP, IGES, 3MF, STL, OBJ"
+    },
+    "import": {
+      "bodyName": "Körper {n}",
+      "colourName": "Farbe {hex}",
+      "report": {
+        "title": "{name} importiert",
+        "components": "Komponenten aus der Datei: {count}, mit ihren Namen und ihrer Gliederung.",
+        "repeated": "Mehrfach vorhandene Teile und Baugruppen, weitere Stellen: {count}. Jede ist eine eigene Komponente mit eigenen Körpern; was du an einer änderst, ändert die anderen nicht.",
+        "repeatedEqual": "Mehrfach vorhandene Teile und Baugruppen, weitere Stellen: {count}. Sie sind gleiche Teile; was du an einem änderst, gilt für alle gleichen.",
+        "folded": "Zu tief verschachtelt (höchstens {max} Ebenen): {count} Komponenten wurden mit der darüber zusammengelegt. Ihre Körper sind alle da.",
+        "flattened": "Komponenten in der Datei: {count}. Ihre Körper stehen an ihrem Platz; die Gliederung wird nicht übernommen, weil du es so gewählt hast.",
+        "skipped": "Ausgelassen: {count} Formen, die keine Körper sind (offene Flächen, Kurven oder Punkte).",
+        "otherFiles": "Verweise auf andere Dateien: {count}. Sie werden nicht mitgelesen; fehlen dadurch Teile, importiere sie bitte einzeln.",
+        "sewn": "Aus einzelnen Flächen zu Körpern verbunden: {names}. Die Flächen selbst sind unverändert.",
+        "invalid": "Fehler in der Geometrie, so wie sie in der Datei steht: {names}. Es wurde nichts repariert; Schritte an diesen Körpern können fehlschlagen.",
+        "open": "Nicht geschlossen (ohne Volumen): {names}."
+      }
+    },
+    "save": {
+      "title": "Änderungen an {name} speichern?",
+      "sinceSave": "Seit dem letzten Speichern ({time}) hast du Änderungen gemacht.",
+      "neverSaved": "Du hast Änderungen gemacht, die noch in keiner Datei stehen.",
+      "lost": "Speicherst du nicht, gehen sie verloren. Das lässt sich nicht rückgängig machen.",
+      "thenClose": "Danach wird {product} beendet.",
+      "thenNew": "Danach wird ein neues Dokument angelegt.",
+      "thenOpen": "Danach wählst du die Datei, die geöffnet werden soll.",
+      "thenRestore": "Danach wird das wiederhergestellte Dokument geöffnet.",
+      "discard": "Nicht speichern",
+      "confirm": "Speichern"
+    },
+    "lock": {
+      "title": "{name} ist bereits geöffnet",
+      "intro": "Die Datei ist gerade in einer anderen {product}-Sitzung geöffnet:",
+      "file": "Datei",
+      "user": "Geöffnet von",
+      "host": "Rechner",
+      "self": "Dir, in einem anderen {product}-Programm auf diesem Rechner",
+      "other": "Jemand anderem oder auf einem anderen Rechner",
+      "since": "Seit",
+      "unknown": "unbekannt",
+      "warnOpen": "Öffnest du sie trotzdem, können beide Seiten speichern und die Änderungen der anderen überschreiben. Das ist nur sinnvoll, wenn die Sperre veraltet ist, zum Beispiel weil {product} dort abgestürzt ist.",
+      "warnSave": "Speicherst du trotzdem, überschreibst du die Datei, die dort geöffnet ist, und deren Änderungen können verloren gehen. Das ist nur sinnvoll, wenn die Sperre veraltet ist, zum Beispiel weil {product} dort abgestürzt ist.",
+      "forceOpen": "Trotzdem öffnen",
+      "forceSave": "Trotzdem speichern"
+    },
+    "recovery": {
+      "title": "{product} wurde nicht ordnungsgemäß beendet",
+      "introOne": "Von einem Dokument gibt es eine automatische Sicherung mit Änderungen, die noch nicht gespeichert waren. Stelle sie wieder her, um dort weiterzuarbeiten.",
+      "introMany": "Von {count} Dokumenten gibt es eine automatische Sicherung mit Änderungen, die noch nicht gespeichert waren. Stelle sie wieder her, um dort weiterzuarbeiten.",
+      "autosaved": "Automatisch gesichert: {time}",
+      "savedFile": "Gespeicherte Datei: {time}",
+      "neverSaved": "Noch nie gespeichert",
+      "fileMissing": "Die gespeicherte Datei gibt es nicht mehr; das Dokument kommt als „Unbenannt“ zurück.",
+      "fileChanged": "Die gespeicherte Datei wurde seit der Sicherung verändert.",
+      "oneWindow": "In diesem Fenster ist ein Dokument offen. Die übrigen Sicherungen bleiben erhalten und werden beim nächsten Start wieder angeboten.",
+      "restore": "Wiederherstellen",
+      "discard": "Verwerfen",
+      "discardTitle": "Sicherung verwerfen?",
+      "discardText": "Die automatische Sicherung von „{name}“ wird gelöscht. Deine nicht gespeicherten Änderungen gehen endgültig verloren. Das lässt sich nicht rückgängig machen.",
+      "note": "Verwerfen löscht die Sicherung endgültig. Entscheidest du dich jetzt nicht, bleibt sie erhalten und {product} fragt beim nächsten Start erneut.",
+      "later": "Später entscheiden",
+      "restoreNewest": "Neueste wiederherstellen"
+    },
+    "saving": {
+      "title": "{name} wird gespeichert … {s} s",
+      "waits": "Danach wird die Datei gespeichert."
+    },
+    "notice": {
+      "close": "Schließen",
+      "lockUnavailableTitle": "Sperrdatei konnte nicht angelegt werden",
+      "lockUnavailableText": "Neben {name} konnte keine Sperrdatei angelegt werden (schreibgeschützter Ordner oder Netzwerkfreigabe). Du kannst die Datei weiter bearbeiten und speichern, aber andere, die sie gleichzeitig öffnen, werden nicht gewarnt.",
+      "autosaveTitle": "Automatische Sicherung nicht möglich",
+      "autosaveText": "Die automatische Sicherung von {name} ist fehlgeschlagen. Dein Dokument ist unverändert im Programm; speichere es mit {shortcut}, damit nichts verloren geht. {product} versucht die Sicherung später erneut.",
+      "autosaveTooLongTitle": "Das Dokument ist zu groß zum Speichern",
+      "autosaveTooLongText": "Skizzen und Schritte von {name} brauchen {actual}, in eine Projektdatei passen höchstens {allowed}. Die letzten Änderungen sind deshalb weder automatisch gesichert, noch lassen sie sich speichern. Lösche Schritte, die du nicht mehr brauchst, oder mache die letzten Änderungen rückgängig. {product} versucht die Sicherung später erneut.",
+      "commandBusyTitle": "{action} gerade nicht möglich",
+      "commandBusyText": "{action} wurde nicht ausgeführt, weil noch eine Änderung im Gang ist, zum Beispiel ein offenes Maßfeld. Schließe die Eingabe mit Enter oder Esc ab und versuche es dann erneut. Das Dokument ist unverändert.",
+      "commandFailedTitle": "{action} nicht ausgeführt",
+      "commandFailedText": "{action} konnte nicht ausgeführt werden. Das Dokument ist unverändert. Die Meldung unten nennt den Grund.",
+      "repairedTitle": "Einige Zeichen in Namen wurden ersetzt",
+      "repairedText": "In der Sicherung waren Sonderzeichen beschädigt, zum Beispiel ein halbes Emoji. An ihrer Stelle steht jetzt „�“. Alles andere ist unverändert. Ändere die Namen, wenn du magst.",
+      "lostPicturesTitle": "Einige Bilder fehlen",
+      "lostPicturesText": "Diese Bilder gab es schon nicht mehr, als die Sicherung geschrieben wurde. Betroffen: {appearances}. Alles andere ist wiederhergestellt. Wähle das Bild oder die Oberfläche neu, wenn du sie wieder haben möchtest.",
+      "restoreOriginalTitle": "Die gespeicherte Datei konnte nicht verknüpft werden",
+      "restoreOriginalText": "Das Dokument ist wiederhergestellt, gehört aber zu keiner Datei mehr. Speichere es mit „Speichern unter…“."
+    },
+    "problem": {
+      "closeButton": "Schließen",
+      "file": "Datei",
+      "systemCode": "Systemcode",
+      "systemText": "Systemmeldung",
+      "engineMessage": "Meldung der Engine",
+      "fileFormat": "Dateiformat der Datei",
+      "supportedFormat": "Höchstes lesbares Dateiformat",
+      "writtenBy": "Geschrieben mit",
+      "limit": "Grenze",
+      "found": "Gefunden",
+      "allowed": "Erlaubt",
+      "e001": {
+        "headline": "{name} konnte nicht gelesen werden",
+        "text": "Die Datei konnte nicht gelesen werden. Prüfe, ob sie noch vorhanden ist, ob du sie lesen darfst und ob ein anderes Programm sie sperrt. Es wurde nichts geändert."
+      },
+      "e002": {
+        "headline": "{name} ist zu groß",
+        "text": "Die Datei hat {size}, {product} öffnet Dateien bis {max}. Es wurde nichts geändert."
+      },
+      "e003": {
+        "headline": "{name} ist keine {product}-Projektdatei",
+        "text": "{product} erkennt seine Dateien am Inhalt, nicht an der Endung. Diese Datei hat den erwarteten Aufbau nicht. Es wurde nichts geändert.",
+        "textPart": "Ein Teil aus Datei braucht eine {product}-Projektdatei (.hcube). Diese Datei ist keine. Es wurde nichts geändert."
+      },
+      "e004": {
+        "headline": "{name} ist beschädigt",
+        "text": "Die Datei ist ein {product}-Projekt, aber sie ist abgeschnitten oder verändert worden, ihr Inhalt passt nicht zur Prüfsumme oder zum Dokumentformat. Sie wurde nicht geöffnet und bleibt unverändert. Stelle sie aus einer Sicherung wieder her."
+      },
+      "e005": {
+        "headline": "{name} stammt aus einer neueren {product}-Version",
+        "text": "Die Datei hat das Dateiformat {fileFormat}; diese Version von {product} liest Dateiformate bis {supported}{writtenBy}. Aktualisiere {product}, um die Datei zu öffnen. Sie wurde nicht geöffnet und bleibt unverändert.",
+        "writtenBy": " (geschrieben mit {version})"
+      },
+      "e006": {
+        "headline": "{name} wurde abgelehnt",
+        "textStructure": "Die Datei ist so aufgebaut, wie {product} es nicht liest. Das schützt dich vor Dateien, die absichtlich oder durch einen Fehler Schaden anrichten könnten. Sie wurde nicht geöffnet und bleibt unverändert.",
+        "textLimit": "Die Datei überschreitet eine Grenze: {what}, gefunden {actual}, erlaubt {allowed}. Sie wurde nicht geöffnet und bleibt unverändert."
+      },
+      "e010": {
+        "headline": "{name} konnte nicht gespeichert werden: Kein Speicherplatz",
+        "text": "Auf dem Ziellaufwerk ist nicht genug Platz frei. Die bisherige Datei ist unverändert, deine Änderungen sind noch im Programm. Schaffe Platz oder wähle „Speichern unter…“ für ein anderes Laufwerk."
+      },
+      "e011": {
+        "headline": "{name} konnte nicht gespeichert werden: Keine Schreibrechte",
+        "text": "Du darfst an dieser Stelle nicht schreiben (die Datei, der Ordner oder das Laufwerk ist schreibgeschützt). Die bisherige Datei ist unverändert, deine Änderungen sind noch im Programm. Wähle „Speichern unter…“ für einen anderen Ort."
+      },
+      "e012": {
+        "headline": "{name} konnte nicht gespeichert werden: Dateiname oder Pfad ungültig",
+        "text": "Der Dateiname oder der Pfad ist ungültig oder zu lang, oder der Ordner existiert nicht mehr. Deine Änderungen sind noch im Programm. Wähle „Speichern unter…“ mit einem anderen Namen oder Ort."
+      },
+      "e013": {
+        "headline": "{name} konnte nicht gespeichert werden: Datei in Benutzung",
+        "text": "Ein anderes Programm hat die Datei geöffnet oder gesperrt, auch nach mehreren Versuchen. Die bisherige Datei ist unverändert, deine Änderungen sind noch im Programm. Schließe das andere Programm und speichere erneut."
+      },
+      "e014": {
+        "headline": "{name} konnte nicht gespeichert werden",
+        "text": "Das System hat das Schreiben abgelehnt. Die bisherige Datei ist unverändert, deine Änderungen sind noch im Programm. Versuche es erneut oder wähle „Speichern unter…“ für einen anderen Ort."
+      },
+      "e008": {
+        "headline": "{name} ist keine Netzdatei",
+        "text": "Eingefügt werden können Dateien mit der Endung .stl oder .obj. Die Datei wurde nicht gelesen, es wurde nichts geändert."
+      },
+      "e009": {
+        "headline": "{name} lässt sich nicht importieren",
+        "text": "Nach ihrem Inhalt ist die Datei weder STEP, IGES, 3MF, STL oder OBJ noch ein {product}-Projekt, egal was ihre Endung sagt. Es wurde nichts geändert."
+      },
+      "e017": {
+        "headline": "{name} konnte nicht importiert werden",
+        "text": "Die Engine konnte die Datei nicht lesen: Sie ist beschädigt, leer oder enthält etwas, das {product} nicht liest. Es wurde nichts geändert. Unter „Technische Details“ steht der genaue Grund.",
+        "textOtherFiles": "Die Datei enthält selbst keine Körper, sondern verweist nur auf andere Dateien. Diese werden nicht mitgelesen; importiere sie bitte einzeln. Es wurde nichts geändert.",
+        "textLimit": "Die Datei überschreitet eine Grenze: {what} ist {actual}, erlaubt sind {allowed}. Es wurde nichts geändert."
+      },
+      "e018": {
+        "headline": "Die Datei wurde nicht importiert",
+        "text": "Zusammen mit den Netzdateien des Dokuments wäre die Projektdatei zu groß. Es wurde nichts geändert."
+      },
+      "e019": {
+        "headline": "{name} wurde nicht eingefügt",
+        "text": "Das Dokument ließe sich mit dem Inhalt der Datei nicht berechnen. Es wurde nichts geändert. Unter „Technische Details“ steht der genaue Grund.",
+        "textLimit": "Zusammen mit dem Inhalt der Datei würde das Dokument eine Grenze überschreiten: {what}, dann {actual}, erlaubt {allowed}. Es wurde nichts geändert.",
+        "textDepth": "Die Komponenten lägen dann {actual} Ebenen tief, erlaubt sind {allowed}. Wähle eine Komponente, die höher liegt. Es wurde nichts geändert.",
+        "textMaterials": "Das Dokument hätte dann {actual} Materialien, erlaubt sind {allowed}. Es wurde nichts geändert.",
+        "textAppearances": "Das Dokument hätte dann {actual} Erscheinungsbilder, erlaubt sind {allowed}. Es wurde nichts geändert.",
+        "textLamps": "Das Dokument hätte dann {actual} Leuchten, erlaubt sind {allowed}. Es wurde nichts geändert.",
+        "textLightGroups": "Das Dokument hätte dann {actual} Lichtgruppen, erlaubt sind {allowed}. Es wurde nichts geändert."
+      },
+      "e015": {
+        "headlinePicture": "{name} konnte nicht gespeichert werden: Ein Bild fehlt",
+        "textPicture": "Ein Bild des Erscheinungsbilds {appearances} ist nicht mehr im Programm; ohne es ginge das Bild in der gespeicherten Datei verloren. Es wurde nichts geschrieben. Wähle das Bild im Erscheinungsbild neu oder nimm es heraus und speichere dann noch einmal.",
+        "headlineSurroundings": "{name} konnte nicht gespeichert werden: Das eigene Licht fehlt",
+        "textSurroundings": "Das Rundum-Foto „{picture}“ ist nicht mehr im Programm; ohne es ginge es in der gespeicherten Datei verloren. Es wurde nichts geschrieben. Lade es beim Rendern noch einmal oder wähle eine der Stimmungen, und speichere dann erneut.",
+        "headlineMesh": "{name} konnte nicht gespeichert werden: Eine Netzdatei fehlt",
+        "textMesh": "Die Netzdatei von {steps} ist nicht mehr im Programm; ohne sie wäre das Netz in der gespeicherten Datei verloren. Es wurde nichts geschrieben. Öffne den Schritt und wähle die Datei noch einmal, oder lösche den Schritt, und speichere dann erneut.",
+        "headlineLimit": "{name} konnte nicht gespeichert werden: Das Dokument ist zu groß",
+        "textHistory": "Skizzen und Schritte des Dokuments brauchen {actual}, in eine Projektdatei passen höchstens {allowed}. {product} könnte eine größere Datei nicht wieder öffnen. Es wurde nichts geschrieben: Die bisherige Datei ist unverändert, deine Änderungen sind noch im Programm. Lösche Schritte, die du nicht mehr brauchst, oder mache die letzten Änderungen rückgängig, und speichere dann erneut.",
+        "textLimit": "Das Dokument überschreitet eine Grenze: {what}, gefunden {actual}, erlaubt {allowed}. {product} könnte die Datei nicht wieder öffnen. Es wurde nichts geschrieben: Die bisherige Datei ist unverändert, deine Änderungen sind noch im Programm. Verkleinere das Dokument und speichere dann erneut.",
+        "headline": "{name} konnte nicht gespeichert werden: Die Engine konnte das Dokument nicht verpacken",
+        "text": "Es wurde nichts geschrieben, die bisherige Datei ist unverändert und deine Änderungen sind noch im Programm. Versuche es noch einmal; hilft das nicht, starte {product} neu und melde den Fehler."
+      },
+      "e016": {
+        "headline": "{name} konnte nicht geöffnet werden: Die Engine hat die Datei nicht gelesen",
+        "text": "Die Engine läuft nicht oder hat nicht geantwortet. Die Datei wurde nicht geändert. Warte, bis die Engine bereit ist, und öffne die Datei erneut."
+      },
+      "e020": {
+        "headline": "Automatische Sicherung fehlgeschlagen",
+        "text": "Kein Speicherplatz, keine Schreibrechte oder ein anderer Fehler im Ordner für Sicherungen."
+      },
+      "e021": {
+        "headline": "Wiederherstellung fehlgeschlagen",
+        "text": "Die Sicherung konnte nicht gelesen, wiederhergestellt oder gelöscht werden. Sie bleibt, soweit möglich, erhalten."
+      },
+      "e030": {
+        "headline": "Sperrdatei konnte nicht angelegt werden",
+        "text": "Andere, die diese Datei gleichzeitig öffnen, werden nicht gewarnt."
+      }
+    },
+    "netSurface": {
+      "e005": {
+        "headline": "Keine Verbindung zu Poly Haven",
+        "text": "Prüfe die Internetverbindung und versuche es noch einmal. Alles auf deinem PC geht wie immer."
+      },
+      "e006": {
+        "headline": "Poly Haven antwortet nicht wie erwartet",
+        "text": "Der Dienst ist gerade überlastet oder nicht erreichbar. Versuche es später noch einmal. Alles, was du schon geladen hast, bleibt im Projekt."
+      },
+      "e007": {
+        "headline": "Poly Haven antwortet in einer unbekannten Form",
+        "text": "Der Dienst hat sich geändert, und diese Version von {product} versteht ihn nicht mehr. Suche nach einem Update. Alles, was du schon geladen hast, bleibt im Projekt."
+      },
+      "e008": {
+        "headline": "Ein Bild kam beschädigt an",
+        "text": "Die Prüfsumme stimmt nicht. Es wurde nichts geändert. Klicke die Oberfläche noch einmal an."
+      },
+      "e009": {
+        "headline": "Die Antwort von Poly Haven ist zu groß",
+        "text": "{product} hat das Laden beendet. Es wurde nichts geändert. Wähle eine andere Oberfläche."
+      },
+      "e010": {
+        "headline": "Das hat nicht geklappt",
+        "text": "In {product} ist dabei ein Fehler aufgetreten. Es wurde nichts geändert. Kopiere die Meldung und melde den Fehler."
+      },
+      "e011": {
+        "headline": "Gerade wurde sehr viel abgefragt",
+        "text": "{product} macht eine kurze Pause, um Poly Haven nicht zu überlasten. Es wurde nichts geändert. Versuche es in einer Minute noch einmal."
+      }
+    },
+    "surfacePicture": {
+      "e001": {
+        "headline": "{name} ist kein Bild, das sich verwenden lässt",
+        "text": "Für Oberflächen eignen sich Bilder im Format PNG und JPEG. Es wurde nichts geändert. Speichere das Bild in einem dieser Formate und wähle es noch einmal."
+      },
+      "e002": {
+        "headline": "{name} ist zu groß",
+        "text": "Das Bild überschreitet eine Grenze: {what} ({actual}, erlaubt sind {allowed}). Es wurde nichts geändert. Verkleinere das Bild und wähle es noch einmal, oder nimm Bilder heraus, die nicht mehr gebraucht werden."
+      },
+      "e003": {
+        "headline": "{name} ist beschädigt",
+        "text": "Das Bild lässt sich nicht lesen. Es wurde nichts geändert. Öffne es in einem Bildprogramm, speichere es neu und wähle es noch einmal."
+      },
+      "projectFull": {
+        "headline": "{name} passt nicht mehr in das Projekt",
+        "text": "Die Dateien im Projekt wären zusammen {actual} groß, erlaubt sind {allowed}. Es wurde nichts geändert. Nimm ein kleineres Bild, oder entferne importierte Teile, Netze, Oberflächen oder gerenderte Bilder, die nicht mehr gebraucht werden."
+      }
+    },
+    "lightPicture": {
+      "e001": {
+        "headline": "{name} ist kein Rundum-Foto",
+        "text": "Als Licht eignen sich Rundum-Fotos mit der Endung .hdr oder .exr. Diese Datei ist nach ihrer Endung oder ihrem Inhalt keins davon. Es wurde nichts geändert."
+      },
+      "e002": {
+        "headline": "{name} lässt sich so nicht lesen",
+        "text": "{reason} Es wurde nichts geändert. Speichere das Bild in einem Bildprogramm neu, als .hdr oder als einfaches .exr mit ZIP, und wähle es noch einmal."
+      },
+      "why": {
+        "deep": "Die Datei enthält Werte in mehreren Tiefen (Deep EXR).",
+        "parts": "Die Datei enthält mehrere Bilder.",
+        "channels": "In der Datei sind Rot, Grün und Blau nicht so abgelegt, wie es für Licht gebraucht wird.",
+        "compression": "Die Datei ist auf eine Art gepackt, die {product} nicht liest (DWA).",
+        "colors": "Die Farben der Datei sind nicht als Rot, Grün und Blau abgelegt.",
+        "layout": "Der Aufbau der Datei wird nicht gelesen.",
+        "cube": "Die Datei enthält die sechs Seiten eines Würfels statt eines Rundum-Fotos."
+      },
+      "e003": {
+        "headline": "{name} ist zu groß",
+        "textBytes": "Die Datei ist {actual} groß, erlaubt sind {allowed}. Es wurde nichts geändert. Speichere das Bild kleiner: Mit 4096 Pixeln Breite sieht das Licht genauso aus.",
+        "textPixels": "Das Bild ist {actual} Pixel breit, erlaubt sind {allowed}. Es wurde nichts geändert. Speichere das Bild kleiner: Mit 4096 Pixeln Breite sieht das Licht genauso aus.",
+        "headlineSmall": "{name} ist zu klein",
+        "textSmall": "Das Bild ist nur {actual} Pixel breit, nötig sind mindestens {allowed}. Es wurde nichts geändert. Nimm ein größeres Bild."
+      },
+      "e004": {
+        "headline": "{name} hat nicht die Form eines Rundum-Fotos",
+        "text": "Das Bild ist {width} × {height} Pixel groß. Ein Rundum-Foto zeigt alles um die Kamera herum und ist doppelt so breit wie hoch. Es wurde nichts geändert. Nimm ein Bild in dieser Form."
+      },
+      "e005": {
+        "headline": "{name} ist beschädigt",
+        "text": "Das Bild lässt sich nicht lesen. Es wurde nichts geändert. Lade oder kopiere die Datei noch einmal und wähle sie dann neu."
+      },
+      "e006": {
+        "headline": "{name} konnte nicht gelesen werden",
+        "text": "Das Lesen hat zu lange gedauert oder ist abgebrochen. Es wurde nichts geändert. Schließe andere große Programme und versuche es noch einmal, oder nimm ein kleineres Bild."
+      }
+    },
+    "limit": {
+      "fileBytes": "Größe der Datei",
+      "entries": "Anzahl der Einträge im Container",
+      "manifestBytes": "Größe der Manifest-Datei",
+      "historyBytes": "Größe der Verlaufsdatei",
+      "thumbnailBytes": "Größe des Vorschaubilds",
+      "thumbnailPixels": "Breite oder Höhe des Vorschaubilds",
+      "pictureCount": "Anzahl der gerenderten Bilder",
+      "pictureBytes": "Größe eines gerenderten Bilds",
+      "picturesBytes": "Größe aller gerenderten Bilder zusammen",
+      "picturePixels": "Breite oder Höhe eines gerenderten Bilds",
+      "surfacePictures": "Anzahl der verschiedenen Bilder auf Oberflächen",
+      "surfacePictureBytes": "Größe der Datei eines Bilds auf einer Oberfläche",
+      "surfacePicturesBytes": "Größe aller Bilder auf Oberflächen zusammen",
+      "surfacePictureSide": "Breite oder Höhe eines Bilds auf einer Oberfläche",
+      "surfacePixels": "Bildpunkte aller Bilder auf Oberflächen zusammen",
+      "unpackedBytes": "Gesamtgröße nach dem Entpacken",
+      "compressionRatio": "Kompressionsverhältnis eines Eintrags",
+      "jsonDepth": "Verschachtelungstiefe der JSON-Texte",
+      "entryNameBytes": "Länge eines Eintragsnamens",
+      "modelExtent": "Länge oder Koordinate im Modell (Betrag)",
+      "sketchConstraints": "Anzahl der Abhängigkeiten, Maße und Anordnungsgleichungen einer Skizze",
+      "sketchGeometry": "Anzahl der Punkte, Kurven und Schriftumriss-Segmente einer Skizze",
+      "projectedGeometry": "Anzahl der projizierten Punkte, Linien, Kreise und Bögen einer Skizze",
+      "patternInstances": "Anzahl der Plätze einer Anordnung in einer Skizze",
+      "patternValues": "Anzahl der Werte, die die Anordnungen einer Skizze kopieren",
+      "solverGroup": "Größe der größten zusammenhängenden Gruppe einer Skizze für den Löser",
+      "curveCuts": "Anzahl der Stellen, an denen sich die Kurven einer Skizze schneiden oder verlängert treffen würden",
+      "meshBytes": "Größe einer Netzdatei",
+      "meshTriangles": "Anzahl der Dreiecke einer Netzdatei",
+      "interferencePairs": "Anzahl der Körperpaare, die sich überlappen könnten",
+      "exportBytes": "Größe einer exportierten Datei",
+      "cadBytes": "Größe einer STEP- oder IGES-Datei",
+      "shapeBytes": "Größe der Formdatei eines Basisschritts",
+      "importBodies": "Anzahl der Körper einer importierten Datei",
+      "importFaces": "Anzahl der Flächen aller Körper einer importierten Datei",
+      "importComponents": "Anzahl der Baugruppen und Teile, jede Stelle zählt",
+      "assemblyDepth": "Verschachtelungstiefe der Baugruppen einer importierten Datei",
+      "solverGroupHint": "Eine so große zusammenhängende Gruppe würde der Löser nur sehr langsam lösen. Teile die Skizze auf oder entferne Abhängigkeiten, die ihre Teile miteinander verbinden (etwa Abhängigkeiten an Kopien einer Anordnung).",
+      "patternValuesNone": "Mit dieser Quelle ist in der Skizze kein Platz für eine Kopie mehr (jeder Platz kopiert {perPlace} Werte, höchstens {max} je Skizze).",
+      "patternValuesPlaces": "Die Anordnungen dieser Skizze kopieren zu viele Werte: Mit dieser Quelle gehen höchstens {places} Plätze (jeder Platz kopiert {perPlace} Werte, höchstens {max} je Skizze). Verkleinere die Anordnung oder verteile sie auf mehrere Skizzen."
+    },
+    "units": {
+      "mm": "Millimeter",
+      "cm": "Zentimeter",
+      "m": "Meter",
+      "in": "Zoll",
+      "ft": "Fuß",
+      "shortMm": "mm",
+      "shortCm": "cm",
+      "shortM": "m",
+      "shortIn": "Zoll",
+      "shortFt": "Fuß"
+    }
+  }
+}

@@ -2,6 +2,7 @@
 // without one of its own gets to carry its light. The document holds a colour and a strength only; the warmth in kelvin is found again from the colour. Pure.
 import type { Appearance } from "../document/types.ts";
 import type { Language } from "../i18n/registry.ts";
+import glowNames from "./glow-names.json" with { type: "json" };
 import { PLAIN_LOOK } from "./appearance.ts";
 
 export const KELVIN_MIN = 1900;
@@ -74,7 +75,8 @@ export function kelvinOfColor(color: string): number | null {
 }
 
 /** The names of the appearance a part without one gets for its light, by the language it was made in. */
-const PLAIN_GLOW_NAMES: Readonly<Record<Language, string>> = { de: "Leuchtend", en: "Glowing", es: "Luminoso", fr: "Lumineux", it: "Luminoso", ru: "Светящийся" };
+// Beside the code and not in the text files: isPlainGlow needs the names of all languages at once, and only the chosen one is loaded.
+const PLAIN_GLOW_NAMES: Readonly<Record<Language, string>> = glowNames;
 
 /** The appearance that carries the light of a part without an appearance of its own: it looks as the part did. */
 export const plainGlowAppearance = (language: Language) => ({ name: PLAIN_GLOW_NAMES[language], baseColor: PLAIN_LOOK.color, metalness: PLAIN_LOOK.metalness, roughness: PLAIN_LOOK.roughness, source: "custom" as const });

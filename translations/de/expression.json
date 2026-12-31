@@ -1,0 +1,101 @@
+{
+  "expression": {
+    "decimalSign": ",",
+    "dimension": {
+      "scalar": "Zahl",
+      "length": "Länge",
+      "angle": "Winkel",
+      "area": "Fläche",
+      "volume": "Volumen",
+      "other": "andere Größe",
+      "angleOrScalar": "Winkel oder Zahl",
+      "lengthAngleOrScalar": "Länge, Winkel oder Zahl"
+    },
+    "error": {
+      "empty": "Bitte einen Wert oder eine Formel eingeben.",
+      "tooLong": "Die Formel ist zu lang. Sie darf höchstens {max} Zeichen haben.",
+      "tooDeep": "Die Formel ist zu stark verschachtelt. Mehr als {max} Ebenen aus Klammern, Funktionen und Vorzeichen sind nicht möglich.",
+      "badCharacter": "Das Zeichen „{char}“ darf in einer Formel nicht vorkommen.",
+      "badNumber": "„{text}“ ist keine gültige Zahl. Ein Komma zwischen Ziffern ist ein Dezimalkomma; mehrere Werte trennst du mit Semikolon.",
+      "unknownUnit": "Die Einheit „{unit}“ ist unbekannt. Längen: {lengthUnits}. Winkel: {angleUnits}.",
+      "unexpectedUnit": "Die Einheit „{unit}“ muss direkt hinter einer Zahl stehen, zum Beispiel 10 mm.",
+      "unexpectedToken": "Hier passt „{token}“ nicht.",
+      "unexpectedEnd": "Die Formel ist nicht zu Ende: Es fehlt ein Wert.",
+      "unclosedParen": "Diese Klammer wird nicht geschlossen.",
+      "unknownName": "„{name}“ ist weder ein Parameter noch ein Maß.",
+      "unknownFunction": "„{name}“ ist keine Funktion.",
+      "functionNeedsParen": "Hinter „{name}“ fehlt die Klammer, zum Beispiel {name}(30°).",
+      "argumentCount": "„{name}“ braucht genau einen Wert, gefunden: {found}.",
+      "argumentCountMin": "„{name}“ braucht mindestens zwei Werte, gefunden: {found}. Mehrere Werte trennst du mit Semikolon; ein Komma zwischen Ziffern ist ein Dezimalkomma.",
+      "tooManyArguments": "„{name}“ nimmt höchstens {max} Werte.",
+      "dimensionMismatch": "{left} {op} {right} geht nicht.",
+      "argumentKinds": "„{name}“ vergleicht nur gleiche Größen: {left} und {right} gehen nicht zusammen.",
+      "ifParts": "„if“ braucht genau drei Teile, getrennt mit Semikolon: if(Bedingung; Wert, wenn sie stimmt; Wert, wenn nicht). Gefunden: {found}.",
+      "ifNeedsParen": "Hinter „if“ fehlt die Klammer, zum Beispiel if(Breite >= 200 mm; 2; 1).",
+      "wordNeedsValues": "„{name}“ gehört zu einer Bedingung: A > 1 and B > 2, A > 1 or B > 2, not (A > 1).",
+      "foreignWord": "Schreib „{word}“ statt „{typed}“. Die Wörter der Formeln sind in jeder Sprache gleich.",
+      "elseWord": "„{typed}“ brauchst du nicht. Trenne die Teile mit Semikolon: if(Bedingung; Wert, wenn sie stimmt; Wert, wenn nicht).",
+      "chainedComparison": "Hier ist ein zweiter Vergleich. Verbinde beide mit „and“, zum Beispiel A > 1 and A < 3.",
+      "branchKinds": "Beide Werte von „if“ müssen dieselbe Größe haben: {left} und {right} gehen nicht zusammen.",
+      "conditionNeeded": "„{part}“ ist keine Bedingung. Vergleiche zwei Werte, zum Beispiel Breite >= 200 mm.",
+      "truthNotNumber": "„{part}“ ist ein Vergleich und kein Wert, mit dem sich rechnen lässt. Vergleiche gehören in den ersten Teil von „if“.",
+      "truthResult": "Die Formel ist nur ein Vergleich und ergibt keinen Wert. Erwartet wird: {expected}. Zum Beispiel if(Breite >= 200 mm; 2; 1).",
+      "functionArgumentKind": "„{name}“ erwartet: {expected}. Gefunden: {found}.",
+      "sqrtDimension": "Die Wurzel gibt es nur für Zahlen und Größen mit gerader Potenz, zum Beispiel eine Fläche. Gefunden: {found}.",
+      "exponentNotScalar": "Der Exponent muss eine Zahl sein. Gefunden: {found}.",
+      "exponentNotInteger": "Eine Länge oder ein Winkel lässt sich nur mit einer ganzen Zahl potenzieren.",
+      "dimensionTooHigh": "Die Potenz ist zu hoch: Länge und Winkel kommen höchstens in der {max}. Potenz vor.",
+      "domain": "„{name}“ ist für diesen Wert nicht definiert.",
+      "divisionByZero": "Durch 0 lässt sich nicht teilen.",
+      "notFinite": "Das Ergebnis ist zu groß, um damit zu rechnen.",
+      "resultKind": "Erwartet wird: {expected}. Die Formel ergibt: {found}.",
+      "tooLarge": "Das Ergebnis ist zu groß. Längen sind bis {maxLength} möglich, Winkel bis {maxAngle}.",
+      "notPositive": "Das Ergebnis muss größer als 0 sein.",
+      "zero": "Das Ergebnis darf nicht 0 sein.",
+      "countNotWhole": "Eine Anzahl muss eine ganze Zahl sein, die Formel ergibt {value}. Mit round(…), floor(…) oder ceil(…) legst du fest, wie gerundet wird.",
+      "countTooSmall": "Die Formel ergibt {value}. Hier ist mindestens {min} nötig.",
+      "countTooLarge": "Die Formel ergibt {value}. Hier sind höchstens {max} möglich.",
+      "countLimit": "{value} passt nicht in diese Skizze: Sie hätte dann zu viele Elemente.",
+      "countInUse": "Mit {value} ginge etwas verloren, das noch gebraucht wird: ein Maß, das eine andere Formel nutzt, oder eine Seite, die in einem Muster, einer Spiegelung oder einem Versatz steckt.",
+      "outOfRange": "Das Ergebnis muss zwischen {min} und {max} liegen.",
+      "cycle": "Zirkelbezug: {cycle}. Ein Wert darf nicht von sich selbst abhängen.",
+      "dependencyFailed": "„{name}“ hat selbst einen Fehler, deshalb lässt sich dieser Wert nicht berechnen."
+    },
+    "binding": {
+      "where": {
+        "parameter": "vom Parameter „{name}“",
+        "dimension": "vom Maß {name} in {sketch}",
+        "field": "vom Feld „{field}“ von {feature}"
+      },
+      "subject": {
+        "parameter": "Der Parameter „{name}“",
+        "dimension": "Das Maß {name} in {sketch}",
+        "field": "Das Feld „{field}“ von {feature}"
+      },
+      "fieldName": {
+        "distance": "Abstand",
+        "patternSpacing1": "Abstand 1 des Musters",
+        "patternSpacing2": "Abstand 2 des Musters",
+        "patternDirection1": "Richtung 1 des Musters",
+        "patternDirection2": "Richtung 2 des Musters",
+        "patternAngle": "Winkel des Musters",
+        "count1": "Anzahl",
+        "count2": "Anzahl 2",
+        "patternCount1": "Anzahl 1 des Musters",
+        "patternCount2": "Anzahl 2 des Musters",
+        "polygonSides": "Seiten des Vielecks"
+      },
+      "invalid": "Die Formel „{formula}“ {where} lässt sich dann nicht mehr berechnen oder ergibt einen unzulässigen Wert. {reason}",
+      "invalidMore": "Weitere Formeln sind betroffen: {count}.",
+      "inUse": "{what} wird noch gebraucht, und zwar {users}. Ändere oder entferne zuerst diese Formeln.",
+      "document": {
+        "patternNoCopy": "Mit diesem Wert bliebe von „{step}“ keine Kopie übrig: Alle Stellen außer der des Originals sind ausgelassen. Nimm einen größeren Wert oder kopiere im Muster ausgelassene Stellen wieder.",
+        "step": "Mit diesem Wert wäre der Schritt „{step}“ nicht mehr gültig. Öffne den Schritt, um zu sehen, was nicht passt.",
+        "model": "Mit diesem Wert wäre das Modell nicht mehr gültig.",
+        "more": "Weitere Schritte sind betroffen: {count}."
+      },
+      "recalculatedOne": "Beim Öffnen nachgerechnet: Ein Wert folgt jetzt seiner Formel.",
+      "recalculatedMany": "Beim Öffnen nachgerechnet: {count} Werte folgen jetzt ihrer Formel."
+    }
+  }
+}

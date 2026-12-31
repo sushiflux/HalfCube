@@ -1,9 +1,13 @@
 // The recording rule of the animation workspace as the window applies it: moving a part again makes the next movement; an existing movement changes only when the
 // play head stands inside it or its bar was chosen by the user.
 import { describe, expect, it } from "vitest";
+import type { Insertion } from "../../../app/src/animation/templates.ts";
 import { animationsOf, withAnimations } from "../../../app/src/document/animations.ts";
 import type { AnimationMove } from "../../../app/src/document/types.ts";
 import { HalfCubeModelImpl } from "../../../app/src/model/halfcube-model.ts";
+import { commandErrorWords } from "../../../app/src/commands/common.ts";
+import type { CommandError } from "../../../app/src/commands/registry.ts";
+import { makeState } from "../../../app/src/i18n/core.ts";
 import { AnimationController } from "../../../app/src/screens/main/animation/controller.ts";
 import type { AnimationEdit } from "../../../app/src/screens/main/animation/edit-model.ts";
 import { fakeEngine } from "../commands/helpers.ts";
@@ -155,5 +159,19 @@ describe("moving a part in the animation workspace", () => {
     expect(await w.controller.rest("j15", [0, 15])).toMatchObject({ kind: "changed" });
     w.now();
     expect(w.spans()).toEqual([[0, 1500, 0], [0, 1500, 15]]);
+  });
+});
+
+describe("a refused insertion", () => {
+  it("hands on the whole error, so the window says it in the user's language", async () => {
+    const w = window();
+    const refused: CommandError = { code: "unavailable", message: "animation.create: Not in this workspace.", details: { reason: "workspace" } };
+    const controller = new AnimationController({ run: async () => ({ ok: false, error: refused }) } as unknown as ConstructorParameters<typeof AnimationController>[0]);
+    controller.setContext({ doc: w.model.document.getSnapshot(), frames: new Map(), boxOf: () => undefined, target: null, link: null, animating: true, baseName: "Animation" });
+    const insertion = { moves: [{ kind: "joint", joint: "j10", index: 0, start: 0, duration: 1500, to: 90 }], from: 0, to: 1500 } as unknown as Insertion;
+    const outcome = await controller.insert(() => insertion, () => ({ play: false, rest: 0 }));
+    expect(outcome).toEqual({ kind: "failed", error: refused });
+    const { t } = makeState("de");
+    expect(commandErrorWords(t, refused)).toBe(t("main.workspace.locked"));
   });
 });

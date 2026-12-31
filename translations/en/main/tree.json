@@ -1,0 +1,38 @@
+{
+  "main": {
+    "tree": {
+      "label": "Browser",
+      "origin": "Origin",
+      "planeXy": "Top (XY)",
+      "planeXz": "Front (XZ)",
+      "planeYz": "Right (YZ)",
+      "axisX": "X axis",
+      "axisY": "Y axis",
+      "axisZ": "Z axis",
+      "sketches": "Sketches",
+      "bodies": "Bodies",
+      "analyses": "Analyses",
+      "activeComponent": "Active component",
+      "stepFailed": "This step failed",
+      "stepWarning": "This step has a warning",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "documentSettings": "Document settings",
+      "units": "Units",
+      "unitsSelect": "Document unit: {unit}",
+      "unitsList": "Document unit",
+      "unitChip": "Unit {unit}",
+      "views": "Views",
+      "hide": "Hide {name}",
+      "show": "Show {name}",
+      "eyeCovered": "{name}: hidden because the origin is hidden",
+      "eyeBusy": "Not done: another change or a dialog is in progress · try again in a moment",
+      "transparency": "Transparency {percent}",
+      "transparentBelow": "Contains transparent bodies",
+      "endedBy": "used up by {step}",
+      "endedByRemoved": "removed by {step}",
+      "construction": "Construction",
+      "curves3d": "3D curves"
+    }
+  }
+}

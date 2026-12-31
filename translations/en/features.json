@@ -1,0 +1,16 @@
+{
+  "features": {
+    "title": "What can {product} do?",
+    "link": "What can {product} do?",
+    "close": "Close the “What can {product} do?” window",
+    "versionLabel": "Pre-release: as of",
+    "areas": "Areas",
+    "search": "Search features",
+    "searchClear": "Clear search",
+    "none": "No feature matches “{query}”.",
+    "hits": "{count} matches",
+    "hitsOne": "1 match",
+    "entries": "{count} entries",
+    "entriesOne": "1 entry"
+  }
+}

@@ -5,6 +5,7 @@ import * as templates from "../../../animation/templates.ts";
 import type { Insertion, OpenJoint, TemplateInput } from "../../../animation/templates.ts";
 import { turnedDisplacements } from "../../../assembly/explode-scene.ts";
 import { movable, reachableRange, valueKindsOf } from "../../../assembly/joint-drive.ts";
+import { commandErrorWords } from "../../../commands/common.ts";
 import type { HalfCubeDocument, Joint } from "../../../document/types.ts";
 import type { Translate } from "../../../i18n/core.ts";
 import type { BoundingBox } from "../../../engine/generated/protocol.ts";
@@ -53,7 +54,12 @@ export function AnimationTools({ t, actions, controller, doc, boxOf, parts, sele
     };
     void controller.insert(build, show).then((done) => {
       if (done.kind === "added") say(t("main.animationTools.added", { name }));
-      else missing(done.kind === "full" ? t("main.animationTools.full") : done.message || t("main.animationTimeline.notSaved"));
+      else if (done.kind === "full") missing(t("main.animationTools.full"));
+      else {
+        const text = done.error && commandErrorWords(t, done.error);
+        if (done.error && text === null) console.warn(done.error.message);
+        missing(text ?? t("main.animationTimeline.notSaved"));
+      }
     });
   };
 

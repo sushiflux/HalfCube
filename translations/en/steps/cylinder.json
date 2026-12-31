@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "cylinder": {
+      "title": "Cylinder",
+      "toolLabel": "Cylinder",
+      "toolTip": "Cylinder: a cylinder standing on a plane or flat face",
+      "dialogLabel": "Cylinder",
+      "close": "Close the “Cylinder” window",
+      "stepName": "Cylinder{n}"
+    }
+  }
+}

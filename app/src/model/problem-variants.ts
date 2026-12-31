@@ -1,7 +1,7 @@
 // Problem codes whose words differ by the problem's values: the engine reports one code for several causes (thread_not_cylinder: no cylinder,
 // the wrong side, an offset past the face) and tells them apart by the values it sends. The code's own text (model.problem.<code>) is the case
-// without such values; every other case has a text of its own at model.problem.<code>_<case>, which the kind brings in its file of
-// i18n/de/problem and i18n/en/problem. Kept apart from texts.ts so a kind adds its rule here without touching the text code.
+// without such values; every other case has a text of its own at model.problem.<code>_<case>, in the same file
+// (translations/<language>/model.json). Kept apart from texts.ts so a kind adds its rule here without touching the text code.
 import type { Problem } from "../engine/generated/protocol.ts";
 import type { MessageKey } from "../i18n/types.ts";
 
@@ -10,7 +10,7 @@ export type ProblemVariant = (problem: Problem) => MessageKey | null;
 
 /**
  * protocol Problem.reason of reference_unsuitable: why a reference that was found does not fit what the step needs (an axis turned out of the plane, a
- * path with a gap or a branch, curves that are no wall). the files i18n/de/problem/reference.ts and i18n/en/problem/reference.ts have a text for each; tests/unit/model/reference-reasons.test.ts holds
+ * path with a gap or a branch, curves that are no wall). model.problem has a text for each; tests/unit/model/reference-reasons.test.ts holds
  * them to the protocol. Every other reason of the protocol belongs to datum_degenerate.
  */
 export const REFERENCE_REASONS = [
@@ -35,15 +35,15 @@ export const REFERENCE_REASONS = [
 export type ReferenceReason = (typeof REFERENCE_REASONS)[number];
 
 /**
- * protocol Problem.reason of curve3d_empty: why a 3D curve came out empty (i18n/de/problem/curve3d.ts and en/problem/curve3d.ts have a text for each;
+ * protocol Problem.reason of curve3d_empty: why a 3D curve came out empty (model.problem has a text for each;
  * tests/unit/model/curve3d-reasons.test.ts holds them to the protocol).
  */
 export const CURVE3D_EMPTY_REASONS = ["surfaces_miss", "projection_misses"] as const;
 export type Curve3dEmptyReason = (typeof CURVE3D_EMPTY_REASONS)[number];
 
 /**
- * protocol Problem.reason of fillet_failed: what the engine found to stop a set of edges from being rounded (i18n/de/problem/fillet.ts and
- * en/problem/fillet.ts have a text for each; tests/unit/model/fillet-reasons.test.ts holds them to the protocol).
+ * protocol Problem.reason of fillet_failed: what the engine found to stop a set of edges from being rounded (model.problem
+ * has a text for each; tests/unit/model/fillet-reasons.test.ts holds them to the protocol).
  */
 export const FILLET_REASONS = ["fillet_narrow", "fillet_edge", "fillet_edges_together", "fillet_gap"] as const;
 export type FilletReason = (typeof FILLET_REASONS)[number];

@@ -5,7 +5,9 @@
 // favourite mark, their ids change when a step is deleted or rebuilt, and reading them into another part would rewrite its sketch dimensions without anyone
 // asking. A file of named parameters can be carried to any part; a file of model values could not.
 //
-// The head line is written in German (Name;Einheit;Ausdruck;Kommentar;Favorit) or English and read in both whatever the language is, so a file travels between
+// The words of the file are in parameter-csv.words.json: what is written per language, and what is read.
+//
+// The head line is written in German or English and read in both whatever the language is, so a file travels between
 // the two. Every other interface language writes the English words: the file is for exchange, and a word from a translation would be one the program cannot
 // read back in another language. The separator is the one of the language (";" with a decimal comma, "," with a point) and is found again from the head line.
 import { angleNumberText, lengthNumberText, unitLabelOf } from "../document/display.ts";
@@ -15,35 +17,24 @@ import { LENGTH_UNITS } from "../document/units.ts";
 import { contentLanguage, usesDecimalComma, type ContentLanguage, type Language } from "../i18n/registry.ts";
 import { defaultSeparator, encodeText, SEPARATOR_CHAR, type CsvSeparator } from "../export/csv-text.ts";
 import { parseCsv, serializeCsv, unguardCell, type CsvParseError, type CsvSeparatorChar } from "./csv-table.ts";
+import words from "./parameter-csv.words.json" with { type: "json" };
 
 /** The columns of the file, in the order they are written. */
 export const PARAMETER_COLUMNS = ["name", "unit", "expression", "comment", "favorite"] as const;
 export type ParameterColumn = (typeof PARAMETER_COLUMNS)[number];
 
-const HEADS: Readonly<Record<ContentLanguage, Readonly<Record<ParameterColumn, string>>>> = {
-  de: { name: "Name", unit: "Einheit", expression: "Ausdruck", comment: "Kommentar", favorite: "Favorit" },
-  en: { name: "Name", unit: "Unit", expression: "Expression", comment: "Comment", favorite: "Favorite" },
-};
-
-/** The words for the favourite mark in a written file. */
-const YES_NO: Readonly<Record<ContentLanguage, readonly [string, string]>> = { de: ["ja", "nein"], en: ["yes", "no"] };
-
-/** The word of the unit column for a plain number: an empty cell says nothing about the kind (other programs leave it empty for lengths too). */
-const NUMBER_WORD: Readonly<Record<ContentLanguage, string>> = { de: "Zahl", en: "number" };
+/**
+ * What is written: the head line, the words for the favourite mark, and the word of the unit column for a plain number (an empty cell says nothing about the
+ * kind: other programs leave it empty for lengths too).
+ */
+const WRITTEN: Readonly<Record<ContentLanguage, { head: Readonly<Record<ParameterColumn, string>>; yes: string; no: string; number: string }>> = words.written;
 
 /** What a head cell may say for each column, lower case: German and English, and the words Fusion writes. "value" is only the fallback for a missing expression column. */
-const SYNONYMS: Readonly<Record<ParameterColumn | "value", readonly string[]>> = {
-  name: ["name", "parametername", "parameter"],
-  unit: ["unit", "units", "einheit", "einheiten"],
-  expression: ["expression", "ausdruck", "formel", "formula", "equation", "gleichung"],
-  comment: ["comment", "comments", "kommentar", "kommentare", "note", "notes", "notiz", "notizen"],
-  favorite: ["favorite", "favourite", "favorites", "favourites", "favorit", "favoriten"],
-  value: ["value", "wert"],
-};
+const SYNONYMS: Readonly<Record<ParameterColumn | "value", readonly string[]>> = words.read.columns;
 
 /** The words that mean yes or no in the favourite column, lower case. */
-const YES: ReadonlySet<string> = new Set(["1", "true", "yes", "y", "ja", "j", "x", "wahr", "✓", "★"]);
-const NO: ReadonlySet<string> = new Set(["", "0", "false", "no", "n", "nein", "falsch"]);
+const YES: ReadonlySet<string> = new Set(words.read.yes);
+const NO: ReadonlySet<string> = new Set(words.read.no);
 
 /** The bytes a spreadsheet written in Windows' own code page (Excel's plain "CSV") uses for what is not ASCII; UTF-8 is tried first. */
 export function decodeCsvBytes(bytes: Uint8Array): string {
@@ -77,14 +68,12 @@ function expressionText(doc: HalfCubeDocument, index: number, decimalComma: bool
 /** The CSV text of the user parameters in document order, with the head line. */
 export function parametersToCsv(doc: HalfCubeDocument, options: ParameterCsvOptions): string {
   const { language } = options;
-  const words = contentLanguage(language);
-  const head = HEADS[words];
-  const [yes, no] = YES_NO[words];
+  const { head, yes, no, number } = WRITTEN[contentLanguage(language)];
   const decimalComma = usesDecimalComma(language);
   const separator: CsvSeparatorChar = SEPARATOR_CHAR[options.separator ?? defaultSeparator(language)];
   const rows: string[][] = [PARAMETER_COLUMNS.map((c) => head[c])];
   doc.parameters.forEach((p, index) => {
-    rows.push([p.name, p.value.unit === "deg" ? "°" : p.value.unit === "number" ? NUMBER_WORD[words] : unitLabelOf(doc.settings), expressionText(doc, index, decimalComma), p.comment ?? "", p.favorite === true ? yes : no]);
+    rows.push([p.name, p.value.unit === "deg" ? "°" : p.value.unit === "number" ? number : unitLabelOf(doc.settings), expressionText(doc, index, decimalComma), p.comment ?? "", p.favorite === true ? yes : no]);
   });
   return serializeCsv(rows, separator, { bom: options.bom ?? true });
 }
@@ -160,7 +149,7 @@ export function unitKindOf(text: string): { kind: ValueKind; label: string } | "
   const unit = text.trim();
   if (unit === "") return "none";
   if (unit === "°" || /^(deg|degree|degrees|grad)$/i.test(unit)) return { kind: "angle", label: "°" };
-  if (Object.values(NUMBER_WORD).some((word) => word.toLowerCase() === unit.toLowerCase())) return { kind: "scalar", label: "" };
+  if (Object.values(WRITTEN).some(({ number }) => number.toLowerCase() === unit.toLowerCase())) return { kind: "scalar", label: "" };
   const length = LENGTH_UNITS.find((u) => u.label === unit.toLowerCase() || u.aliases.includes(unit));
   return length ? { kind: "length", label: length.label } : null;
 }

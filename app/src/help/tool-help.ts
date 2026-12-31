@@ -1,5 +1,5 @@
 // Which tools of the toolbar have a help card, and where their words, their manual section and their clip come from. A tool is named by its tab and its id: the same id
-// can mean two tools (the fillet of the body and the fillet of a sketch). The words are in the catalogue under main.helpTools.<tab>.<id> (i18n/de/main/helpTools.ts);
+// can mean two tools (the fillet of the body and the fillet of a sketch). The words are in the catalogue under main.helpTools.<tab>.<id> (translations/<language>/main/helpTools.json);
 // the clip of a tool is the file clips/<file>.webm of the manual (see clipFileOf). A tool that is not in the list keeps its small tooltip.
 import type { MessageKey } from "../i18n/types.ts";
 import type { HelpTopic } from "./manual-anchors.ts";

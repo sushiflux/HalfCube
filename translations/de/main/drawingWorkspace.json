@@ -1,0 +1,315 @@
+{
+  "main": {
+    "drawingWorkspace": {
+      "tab": "Blatt",
+      "groupSheet": "Blatt",
+      "groupMeasures": "Maße",
+      "groupList": "Liste",
+      "noSheet": "Noch kein Blatt",
+      "button": {
+        "label": "Zeichnung",
+        "open": "Die Zeichnung dieses Teils öffnen",
+        "make": "Macht aus dem Teil ein Blatt mit Maßen"
+      },
+      "paper": {
+        "label": "Papier",
+        "tip": "Papiergröße des Blatts",
+        "landscape": "{paper} quer",
+        "portrait": "{paper} hoch",
+        "across": "Querformat",
+        "upright": "Hochformat",
+        "size": "{width} × {height} mm"
+      },
+      "scale": {
+        "label": "Maßstab",
+        "tip": "Maßstab aller Ansichten",
+        "largest": "Größter, der passt",
+        "noFit": "Passt nicht auf {paper}"
+      },
+      "auto": {
+        "label": "Automatisch",
+        "tip": "Anordnung der automatischen Maße",
+        "heading": "Anordnung",
+        "base": "Ab einer Kante",
+        "baseNote": "Lage immer von links und von vorn",
+        "chain": "Als Kette",
+        "chainNote": "Ein Maß schließt an das nächste an",
+        "table": "Mit Tabelle",
+        "tableNote": "Ausschnitte mit Nummer",
+        "renew": "Automatische Maße neu erzeugen",
+        "renewNote": "Deine eigenen Maße bleiben",
+        "back": "Gelöschte automatische Maße kommen mit „neu erzeugen“ oder einer anderen Anordnung zurück.",
+        "renewed": "Automatische Maße neu erzeugt.",
+        "same": "Die automatischen Maße sind schon auf dem Stand.",
+        "kept": "Die Maße bleiben, wie sie sind: Das Modell ist gerade nicht berechnet. „Automatische Maße neu erzeugen“ holt das nach."
+      },
+      "sheet": {
+        "status": "Blatt: {format}, {scale}",
+        "reserve": "Blatt: A4 quer, 1000:1000",
+        "label": "Blatt {format}, Maßstab {scale}. Mit den Pfeiltasten verschieben, mit Plus und Minus zoomen, mit 0 das ganze Blatt zeigen.",
+        "table": "Zeichentisch"
+      },
+      "badge": {
+        "changed": "Das Teil hat sich geändert",
+        "newOne": "1 Maß neu",
+        "newMany": "{count} Maße neu",
+        "lost": "{count} verloren",
+        "hiddenOne": "1 Maß zeigt auf eine Stelle, die hier nicht zu sehen ist",
+        "hiddenMany": "{count} Maße zeigen auf Stellen, die hier nicht zu sehen sind",
+        "confirm": "Neue Maße passen so",
+        "noticeOne": "1 Hinweis",
+        "noticeMany": "{count} Hinweise",
+        "noticesTitle": "Hinweise zum Blatt"
+      },
+      "note": {
+        "changed": "Maß {value}, neu, vorher {was}",
+        "lost": "Maß {value}, Kante verloren"
+      },
+      "progress": {
+        "waiting": "Das Modell wird berechnet …",
+        "calculating": "Das Blatt wird berechnet …",
+        "creating": "Das Blatt wird erstellt …",
+        "label": "Stand der Berechnung",
+        "part": "{done} von {total}",
+        "cancel": "Abbrechen"
+      },
+      "empty": {
+        "noneTitle": "Noch kein Blatt",
+        "noneText": "Ein Klick macht aus dem Teil ein Blatt mit Ansichten und Maßen.",
+        "goneTitle": "Diese Zeichnung gibt es nicht mehr",
+        "goneText": "Mit Rückgängig oder Wiederholen kommt sie zurück. Oder erstelle ein neues Blatt.",
+        "make": "Blatt erstellen",
+        "noBodiesTitle": "Hier ist noch nichts zu zeichnen",
+        "noBodiesText": "Baue in der Konstruktion zuerst einen Körper.",
+        "partTitle": "Das Teil dieser Zeichnung ist nicht mehr da",
+        "partText": "Die Zeichnung bleibt erhalten. Mit Rückgängig kommt das Teil zurück, oder lösche die Zeichnung im Browser.",
+        "failedTitle": "Das Blatt wurde nicht erstellt"
+      },
+      "problem": {
+        "retry": "Erneut versuchen",
+        "model": {
+          "headline": "Ein Körper konnte nicht berechnet werden",
+          "text": "Behebe zuerst den Fehler im Modell, in der Zeitleiste der Konstruktion."
+        },
+        "modelCancelled": {
+          "headline": "Die Berechnung des Modells wurde abgebrochen",
+          "text": "Sobald das Modell berechnet ist, rechnet auch das Blatt weiter."
+        },
+        "modelBusy": {
+          "headline": "Das Modell ist gerade nicht berechnet",
+          "text": "Versuche es gleich noch einmal."
+        },
+        "engineDown": {
+          "headline": "Die Rechen-Engine läuft nicht",
+          "text": "Versuche es noch einmal. Hilft das nicht, starte das Programm neu."
+        },
+        "engineCrashed": {
+          "headline": "Die Rechen-Engine ist beim Rechnen abgestürzt",
+          "text": "Ein sehr großes oder verwinkeltes Teil kann der Grund sein. Zeichne nur eine Komponente, oder blende Körper aus und lege eine neue Zeichnung an."
+        },
+        "engineRefused": {
+          "headline": "Die Rechen-Engine hat die Zeichnung nicht angenommen",
+          "text": "Starte das Programm neu und versuche es noch einmal."
+        },
+        "cancelled": {
+          "headline": "Berechnung abgebrochen",
+          "text": "Das Blatt zeigt den Stand davor. „Erneut versuchen“ rechnet weiter."
+        },
+        "tooLarge": {
+          "headline": "Das Teil ist für eine Zeichnung zu groß",
+          "text": "Zeichne nur eine Komponente, oder blende Körper aus und lege eine neue Zeichnung an."
+        },
+        "unsupported": {
+          "headline": "Die Rechen-Engine kann noch keine Ansichten berechnen",
+          "text": "Die Engine ist älter als das Programm. Installiere die neueste Version."
+        },
+        "brokenAnswer": {
+          "headline": "Die Rechen-Engine hat eine unlesbare Antwort geschickt",
+          "text": "Versuche es noch einmal. Bleibt es dabei, melde den Fehler."
+        },
+        "engineError": {
+          "headline": "Das Blatt konnte nicht berechnet werden",
+          "text": "Versuche es noch einmal. Bleibt es dabei, melde den Fehler."
+        },
+        "font": {
+          "headline": "Die Schrift des Blatts konnte nicht geladen werden",
+          "text": "Versuche es noch einmal."
+        },
+        "internal": {
+          "headline": "Das Blatt konnte nicht aufgebaut werden",
+          "text": "Das ist ein Fehler im Programm. Bitte melde ihn."
+        }
+      },
+      "notices": {
+        "viewEmpty": "{views} nicht berechnet. {reason}",
+        "viewDoubtful": "{views}: {reason}",
+        "timeLimit": "Das Rechnen dauerte zu lange. Zeichne nur eine Komponente, oder blende Körper mit vielen gewölbten Flächen aus und lege eine neue Zeichnung an.",
+        "faceLimit": "Zu viele Flächen für eine Ansicht. Zeichne nur eine Komponente, oder blende Körper aus und lege eine neue Zeichnung an.",
+        "curveLimit": "Zu viele Linien für eine Ansicht. Zeichne nur eine Komponente, oder blende Körper aus und lege eine neue Zeichnung an.",
+        "failed": "Die Formen konnten nicht vollständig berechnet werden. Bitte am Teil prüfen.",
+        "freeformOutline": "Bei frei geformten Flächen können kurze Linienstücke falsch sein oder fehlen.",
+        "lineLost": "Einige Kantenstücke fehlen.",
+        "leftOutMesh": "„{name}“ fehlt auf dem Blatt: Netze aus STL oder 3MF haben keine genauen Kanten.",
+        "leftOutNotBuilt": "„{name}“ fehlt auf dem Blatt: Der Körper konnte nicht berechnet werden.",
+        "leftOutFailed": "„{name}“ fehlt auf dem Blatt: Seine Form konnte nicht gelesen werden.",
+        "leftOutCut": "„{name}“ fehlt im Schnitt: Seine Form ließ sich an dieser Linie nicht schneiden.",
+        "unknownOne": "1 Maß kann gerade nicht berechnet werden.",
+        "unknownMany": "{count} Maße können gerade nicht berechnet werden.",
+        "openingOne": "1 Ausschnitt hat noch kein Maß. „Automatische Maße neu erzeugen“ bemaßt ihn.",
+        "openingMany": "{count} Ausschnitte haben noch kein Maß. „Automatische Maße neu erzeugen“ bemaßt sie.",
+        "openingDepthOne": "1 Ausschnitt hat keine Angabe, wie tief er ist. Schreibe die Tiefe als Notiz aufs Blatt.",
+        "openingDepthMany": "{count} Ausschnitte haben keine Angabe, wie tief sie sind. Schreibe die Tiefen als Notiz aufs Blatt.",
+        "overlap": "Maße liegen übereinander. Ein größeres Papier oder ein kleinerer Maßstab hilft.",
+        "doesNotFit": "Nicht alles passt auf das Blatt. Wähle ein größeres Papier oder einen kleineren Maßstab.",
+        "letterCrowded": "Für den Buchstaben {letter} ist kein freier Platz.",
+        "holdLost": "{letter}: Die Stelle, an der Linie oder Kreis hing, gibt es nicht mehr. Beides liegt noch, wo es zuletzt war. Bitte prüfen.",
+        "holdUnknown": "{letter}: Die Stelle, an der Linie oder Kreis hängt, konnte nicht berechnet werden. Beides liegt noch, wo es zuletzt war.",
+        "motherOffSection": "Schnitt {letter}–{letter}: Die Ansicht, aus der er stammt, ist nicht auf dem Blatt. Darum fehlt die Schnittlinie.",
+        "motherOffDetail": "Einzelheit {letter}: Die Ansicht, aus der sie stammt, ist nicht auf dem Blatt. Darum fehlt der Kreis.",
+        "notHatched": "Eine Schnittfläche konnte nicht schraffiert werden: {names}.",
+        "breakHides": "{views}: Im weggelassenen Stück liegt etwas, das jetzt nicht zu sehen ist. Bitte prüfen.",
+        "partLostOne": "{name} gibt es nicht mehr.",
+        "partLostMany": "{count} Teile der Liste gibt es nicht mehr.",
+        "partChangedOne": "{name} hat sich geändert.",
+        "partChangedMany": "{count} Teile der Liste haben sich geändert.",
+        "partNewOne": "{name} ist neu.",
+        "partNewMany": "{count} Teile sind neu.",
+        "partUnknownOne": "{name} konnte nicht geprüft werden.",
+        "partUnknownMany": "{count} Teile konnten nicht geprüft werden.",
+        "nameCutOne": "Der Name von {name} ist gekürzt.",
+        "nameCutMany": "{count} Namen in der Liste sind gekürzt.",
+        "partsUnread": "In der Liste fehlt, weil nicht berechnet: {names}.",
+        "partsWithoutSheetOne": "Teil {number} hat kein eigenes Blatt.",
+        "partsWithoutSheetMany": "Kein eigenes Blatt haben die Teile {numbers}.",
+        "balloonHidden": "In keiner Ansicht zu sehen: Teil {numbers}.",
+        "balloonNoRoom": "Kein Platz für Nummer {numbers}.",
+        "balloonLost": "Die Stelle ist weg bei Nummer {numbers}.",
+        "balloonUnbuilt": "Nicht berechnet: Teil {numbers}.",
+        "balloonNone": "Noch keine Nummer auf dem Blatt: Teil {numbers}.",
+        "balloonsCrowded": "Nummern liegen übereinander oder außerhalb des Blatts.",
+        "calloutLostOne": "Die Linie, auf die 1 Notiz zeigt, gibt es nicht mehr.",
+        "calloutLostMany": "Die Linien, auf die {count} Notizen zeigen, gibt es nicht mehr.",
+        "motherOffAuxiliary": "Hilfsansicht {letter}: Die Ansicht, aus der sie stammt, ist nicht auf dem Blatt. Darum fehlt der Pfeil.",
+        "toleranceUnknown": "Diese Passung ist nicht bekannt, darum fehlen die Abmaße: {names}.",
+        "toleranceTooLarge": "Für so große Maße gibt es keine Abmaße: {names}.",
+        "toleranceNotForSize": "Diese Passung gibt es bei dieser Größe nicht: {names}.",
+        "toleranceRounded": "Gerundet liegt das Teil außerhalb der Toleranz: {names}. Zeige mehr Nachkommastellen.",
+        "holeChanged": "Die Bohrung passt nicht mehr zu ihrem Schritt. Prüfe die Angabe: {names}.",
+        "holeUnchecked": "Diese Bohrungsangabe konnte nicht am Teil geprüft werden: {names}.",
+        "holeUnclear": "Hier ist nicht sicher, welche Bohrung gemeint ist. Es steht nur der Durchmesser: {names}.",
+        "holeDiffer": "Diese Bohrungen sind nicht alle gleich. Es steht nur der Durchmesser: {names}.",
+        "threadChanged": "Gewinde ohne Linien, weil sich die Bohrung geändert hat: {names}.",
+        "threadUnplaced": "Gewinde ohne Linien, weil Anfang und Ende nicht sicher sind: {names}.",
+        "threadNoRoom": "Gewinde ohne Linien, weil es nicht zum Durchmesser passt: {names}.",
+        "threadSlanted": "Schräg gesehen ohne Gewindelinien: {names}.",
+        "massWithoutMaterial": "Keine Masse im Schriftfeld, weil das Material fehlt: {names}.",
+        "massWithoutVolume": "Keine Masse im Schriftfeld, weil das Volumen nicht bekannt ist: {names}.",
+        "halfUneven": "Schnitt {letter}–{letter}: Das Teil ist hier nicht symmetrisch, ein Halbschnitt kann täuschen.",
+        "halfNothing": "Schnitt {letter}–{letter}: Die Achse liegt neben dem Teil, darum ist nichts geschnitten.",
+        "halfEverything": "Schnitt {letter}–{letter}: Die Achse liegt neben dem Teil, darum ist alles geschnitten.",
+        "brokenOutOverlap": "{view}: Ein Ausbruch trifft einen anderen und fehlt darum.",
+        "brokenOutNoDepth": "{view}: Ein Ausbruch fehlt, weil in seiner Tiefe nichts ist.",
+        "brokenOutEmpty": "{view}: Der Ausbruch trifft kein Teil.",
+        "brokenOutLost": "{view}: Die Stelle, an der ein Ausbruch hing, gibt es nicht mehr. Er liegt noch, wo er zuletzt war. Bitte prüfen.",
+        "brokenOutUnknown": "{view}: Die Stelle, an der ein Ausbruch hängt, konnte nicht berechnet werden. Er liegt noch, wo er zuletzt war.",
+        "breakOverlap": "{view}: Die Stücke, die stehen bleiben, überschneiden sich. Darum ist die Ansicht ganz zu sehen.",
+        "breakNothing": "{view}: Die Kürzung nimmt bei diesem Maßstab nichts weg. Darum ist die Ansicht ganz zu sehen.",
+        "facingLost": "Hilfsansicht {letter}: Ihre Fläche gibt es nicht mehr, oder sie ist nicht mehr eben. Sie zeigt noch die letzte Richtung. Lösche sie und leg sie neu an.",
+        "facingUnknown": "Hilfsansicht {letter}: Ihre Fläche konnte nicht berechnet werden. Sie zeigt noch die letzte Richtung.",
+        "notExploded": "{view}: Hier lässt sich nichts auseinanderziehen.",
+        "centreLostOne": "Das, woran 1 Mittellinie hing, gibt es nicht mehr.",
+        "centreLostMany": "Das, woran {count} Mittellinien hingen, gibt es nicht mehr.",
+        "centreUnknownOne": "1 Mittellinie kann gerade nicht berechnet werden.",
+        "centreUnknownMany": "{count} Mittellinien können gerade nicht berechnet werden.",
+        "holeRowChanged": "Lochtabelle: Bohrung {numbers} hat sich geändert.",
+        "holeRowLost": "Lochtabelle: Bohrung {numbers} gibt es nicht mehr. Sie fehlt auf dem Papier.",
+        "holeRowUnknown": "Lochtabelle: Bohrung {numbers} kann gerade nicht berechnet werden. Sie fehlt auf dem Papier.",
+        "holeOriginLost": "Lochtabelle: Die Stelle, von der aus gemessen wird, gibt es nicht mehr. Darum fehlen die Bohrungen auf dem Papier. Lösche die Tabelle, und leg sie neu an.",
+        "holeOriginUnknown": "Lochtabelle: Die Stelle, von der aus gemessen wird, kann gerade nicht berechnet werden. Darum fehlen die Bohrungen auf dem Papier.",
+        "notShadedTooMany": "{views}: Zu groß zum Schattieren, darum sind nur die Linien da.",
+        "notShadedTooLong": "{views}: Das Schattieren dauerte zu lange, darum sind nur die Linien da.",
+        "notShadedFailed": "{views}: Das Schattieren hat nicht geklappt, darum sind nur die Linien da.",
+        "bendFlat": "Schnitt {letter}–{letter}: Die Linie knickt nicht mehr ab, weil sich das Teil geändert hat. Darum fehlt der Schnitt. Zeichne die Schnittlinie neu."
+      },
+      "tree": {
+        "node": "Zeichnungen",
+        "nodeLabel": "Zeichnungen ({count})",
+        "add": "Neue Zeichnung dieses Teils",
+        "rowTip": "{name} · Klick öffnet",
+        "menu": "Zeichnung",
+        "open": "Öffnen",
+        "rename": "Umbenennen",
+        "renameAction": "{name} umbenennen",
+        "renameLabel": "Neuer Name für {name}",
+        "delete": "Löschen",
+        "deleteAction": "{name} löschen",
+        "deleteTitle": "„{name}“ löschen?",
+        "deleteText": "Das Blatt mit seinen Maßen wird gelöscht. Das Teil bleibt, und mit Rückgängig holst du das Blatt zurück.",
+        "deleteConfirm": "Löschen",
+        "deleted": "„{name}“ gelöscht.",
+        "failed": "Das hat nicht geklappt."
+      },
+      "sheets": {
+        "label": "Blätter",
+        "add": "Ein weiteres Blatt anlegen",
+        "list": "Zuschnittliste",
+        "page": "Blatt {number}",
+        "blank": "Leeres Blatt",
+        "blankNote": "Du setzt selbst Ansichten darauf",
+        "forPart": "Blatt für ein Teil",
+        "pieces": "{count} Stück",
+        "menu": "Blatt „{name}“",
+        "rename": "Umbenennen",
+        "renameLabel": "Name von Blatt {number}",
+        "left": "Nach links",
+        "right": "Nach rechts",
+        "delete": "Löschen",
+        "deleteTitle": "Blatt „{name}“ löschen?",
+        "deleteText": "Das Blatt wird mit seinen Maßen gelöscht. Mit Rückgängig holst du es zurück.",
+        "deleted": "Blatt „{name}“ gelöscht.",
+        "lastSheet": "Das letzte Blatt bleibt. Die ganze Zeichnung löschst du links im Browser.",
+        "earlier": "Frühere Blätter zeigen",
+        "later": "Spätere Blätter zeigen"
+      },
+      "parts": {
+        "making": "Die Blätter werden erstellt …",
+        "tooMany": "Das sind zu viele verschiedene Teile für eigene Blätter. Es gibt das erste Blatt und die Zuschnittliste, Blätter für einzelne Teile legst du mit dem Plus an.",
+        "noNumbers": "Die Nummern am Bild konnten nicht gesetzt werden.",
+        "addNumbers": "Fehlende Nummern setzen",
+        "addSheet": "Blatt anlegen",
+        "addSheetFor": "Blatt für Teil {number} anlegen",
+        "sheetMade": "Blatt „{name}“ angelegt.",
+        "number": "Nummer {number}",
+        "numberInfo": "{name}, {count} Stück",
+        "numberLabel": "Nummer {number}, {name}. Mit den Pfeiltasten verschieben.",
+        "row": "Zeile {number}: {name}",
+        "rowNew": "Neues Teil: {name}",
+        "rename": "Umbenennen",
+        "renameLabel": "Name des Teils",
+        "leaveOut": "Weglassen",
+        "leftOut": "Nicht in der Liste:",
+        "takeBack": "Wieder aufnehmen",
+        "accept": "Passt so",
+        "was": "vorher {was}",
+        "gone": "gibt es nicht mehr",
+        "isNew": "neu",
+        "changedOne": "1 Zeile geändert",
+        "changedMany": "{count} Zeilen geändert",
+        "newOne": "1 Teil neu",
+        "newMany": "{count} Teile neu",
+        "lost": "{count} weg"
+      },
+      "small": {
+        "dimHint": "Klick eine Kante an. Ein Klick auf eine Fläche schreibt ihre Dicke.",
+        "face": "Fläche {number}, {view}: Dicke",
+        "callout": "An eine Linie hängen",
+        "calloutHint": "Klick auf die Linie, an der die Notiz hängen soll",
+        "calloutName": "Notiz mit Strich",
+        "calloutLabel": "Notiz „{text}“ mit Strich",
+        "calloutEnd": "Ende des Strichs. Mit den Pfeiltasten an der Linie verschieben.",
+        "calloutEdit": "Text ändern"
+      },
+      "stayBehind": "Zeichnungen gehören zu ihrem Dokument und kommen nicht mit: {count}."
+    }
+  }
+}

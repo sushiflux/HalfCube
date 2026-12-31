@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace HalfCube.Setup.Localization;
 
 /// <summary>
-/// A user-facing text of the setup: its key in the text files (Localization/de.json and en.json, translations/&lt;id&gt;/setup.json) and the
+/// A user-facing text of the setup: its key in the text files (translations/&lt;id&gt;/setup.json) and the
 /// values of its placeholders. The language is picked when the text is READ (<see cref="ToString"/>), so a window can switch language live.
 /// </summary>
 public readonly partial record struct Msg
@@ -60,8 +60,8 @@ public readonly partial record struct Msg
 }
 
 /// <summary>
-/// The text files inside the setup: one per language. German and English belong to the setup; the other languages are the data files of the program
-/// (translations/&lt;id&gt;/setup.json), and a text one of them lacks is shown in English.
+/// The text files inside the setup: one per language, the setup.json among the data files of the program (translations/&lt;id&gt;/setup.json). A text
+/// a language lacks is shown in English.
 /// </summary>
 internal static class TextFiles
 {
@@ -85,16 +85,13 @@ internal static class TextFiles
     {
         if (Loaded.TryGetValue(language, out var known)) return known;
         var texts = new Dictionary<string, string>(StringComparer.Ordinal);
-        var own = language is UiLang.German or UiLang.English;
-        using (var stream = Open(own ? $"texts-{language}.json" : $"texts-{language}\\setup.json"))
+        using (var stream = Open($"texts-{language}\\setup.json"))
         {
             if (stream is not null)
             {
                 using var json = JsonDocument.Parse(stream);
                 // A data file holds every text under its full path, which starts with "setup"
-                var root = json.RootElement;
-                if (own) Collect(root, string.Empty, texts);
-                else if (root.TryGetProperty("setup", out var setup)) Collect(setup, string.Empty, texts);
+                if (json.RootElement.TryGetProperty("setup", out var setup)) Collect(setup, string.Empty, texts);
             }
         }
         return Loaded[language] = texts;

@@ -1,0 +1,23 @@
+{
+  "loading": {
+    "earlyAccess": "Frühphase",
+    "ready": "Bereit",
+    "progress": "Fortschritt",
+    "start": {
+      "engineActive": "Engine wird gestartet",
+      "engineDone": "Engine gestartet",
+      "kernelActive": "Geometriekern wird geprüft",
+      "kernelDone": "Geometriekern bereit",
+      "solverActive": "Skizzen-Solver wird geprüft",
+      "solverDone": "Skizzen-Solver bereit",
+      "engineSlow": "Das dauert länger als sonst. Nach einem Neustart des PCs oder einem Update prüft Windows oft erst die Programmdateien, danach geht es von selbst weiter.",
+      "slow": "Das dauert länger als sonst."
+    },
+    "panel": {
+      "startingTitle": "Engine wird gestartet",
+      "restartingTitle": "Engine wird neu gestartet",
+      "restartingNote": "Das passiert automatisch, du musst nichts tun.",
+      "failedTitle": "Engine nicht verfügbar"
+    }
+  }
+}

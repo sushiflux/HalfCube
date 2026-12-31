@@ -1,10 +1,10 @@
-// The product name in the message catalogues: written as {product} in de.ts and en.ts, filled in from branding/branding.json when
+// The product name in the message catalogues: written as {product} in translations/, filled in from branding/branding.json when
 // the catalogues load, so every message reads the same as before and the name is not repeated in 68 strings.
 import { describe, expect, it } from "vitest";
 import { branding } from "../../../app/src/branding.ts";
 import { bindProduct, catalogues, makeState, PRODUCT_PLACEHOLDER } from "../../../app/src/i18n/core.ts";
-import { de } from "../../../app/src/i18n/de.ts";
-import { en } from "../../../app/src/i18n/en.ts";
+import de from "../../../app/src/i18n/files/de.ts";
+import en from "../../../app/src/i18n/files/en.ts";
 
 function strings(node: unknown, out: string[] = []): string[] {
   if (typeof node === "string") out.push(node);

@@ -6,7 +6,7 @@
 //   ready.ts   for a kind that is still being built: the switch that offers it (off: it is in no menu and no command adds it),
 //   index.ts   default-exports the descriptor made with defineAnalysis; found by being there,
 //   ui.tsx     default-exports its properties and legend made with defineAnalysisUi; found by ui-registry.ts.
-// Its texts are two files, i18n/de/main/analysis-<kind>.ts and i18n/en/main/analysis-<kind>.ts (main.analysis.* in the catalogue).
+// Its texts stand in translations/<language>/main/analysis.json (main.analysis.* in the catalogue).
 //
 // Code that runs outside the bundler must not import this file: import.meta.glob exists only under Vite and Vitest. The document layer asks the
 // rules table instead (tests/unit/steps/node-safe.test.ts guards it).

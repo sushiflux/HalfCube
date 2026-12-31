@@ -711,7 +711,7 @@ Ein Eintrag besteht aus zwei Dateien, und ein Absturz dazwischen darf kein ungle
 
 ## 3.16 Alle Fehlercodes HC-FILE
 
-Die Seite zeigt jeden Fehler als Problemdialog oder ruhigen Hinweis mit Code, Dateiname und kopierbarem Text. Die Zuordnung steht in `app/src/files/problem.ts`, die Texte unter `files.problem.eNNN` in `app/src/i18n/de.ts` und `en.ts`.
+Die Seite zeigt jeden Fehler als Problemdialog oder ruhigen Hinweis mit Code, Dateiname und kopierbarem Text. Die Zuordnung steht in `app/src/files/problem.ts`, die Texte unter `files.problem.eNNN` in `translations/{de,en}/files.json`.
 
 | Code | Bedeutung | Quelle |
 |---|---|---|
@@ -1451,7 +1451,7 @@ app/src/steps/<art>/
   index.ts    default-exportiert den Beschreiber (defineStep)
   ui.tsx      default-exportiert das UI-Modul (defineStepUi)
   …           Befehl, Dialog, Formular, Meldungen der Art
-app/src/i18n/de/<art>.ts, app/src/i18n/en/<art>.ts
+translations/de/steps/<art>.json, translations/en/steps/<art>.json
 ```
 
 `registry.ts` sammelt `steps/*/index.ts` mit `import.meta.glob`; der Ordner wird also durch sein Dasein gefunden. Die Sammlung entsteht erst beim ersten Gebrauch, nicht beim Laden der Datei (die Module der Ordner importieren Code, der `registry.ts` wieder importiert). Die Liste ist nach `type` sortiert und hängt nicht von der Reihenfolge der Dateien ab. Zwei Beschreiber mit demselben `type` oder ein Modul ohne Beschreiber bricht mit einer Meldung ab, die Typ oder Datei nennt.
@@ -1480,7 +1480,7 @@ Für eine Art, deren Ordner es nicht gibt (Dokument einer neueren Version), lief
 
 ## 10.3 Texte
 
-Die Texte einer Art stehen in `app/src/i18n/de/<art>.ts` und `en/<art>.ts`; die Datei heißt wie die Art und exportiert die Texte als Vorgabe. `i18n/core.ts` sammelt beide Ordner mit `import.meta.glob` und hängt sie als `steps.<art>.*` in den Katalog. Die deutsche Datei erweitert die Schnittstelle `StepMessages` (`declare module "../types.ts" { interface StepMessages { <art>: typeof <art> } }`); die englische ist mit `StepTexts<"<art>">` gegen die Form der deutschen getippt, die Sprachen können also nicht auseinanderlaufen. Der Ordner enthält auch Module, die keine Art sind (`timeline.ts`: die Texte zum Bearbeiten der Zeitleiste, Kapitel 14); maßgeblich ist nur der Dateiname als Schlüssel.
+Die Texte einer Art stehen in `translations/de/steps/<art>.json` und `translations/en/steps/<art>.json`, unter dem vollen Schlüssel (`steps.<art>.*`). Code ist dafür nicht nötig: Die Dateien werden durch ihr Dasein gefunden, und `npm run texts` nimmt neue Schlüssel in den Typ auf (60.3). Fehlt ein Text in einer der beiden Sprachen, scheitert die Typprüfung. Unter `steps.*` stehen auch Gruppen, die keine Art sind (`steps/timeline.json`: die Texte zum Bearbeiten der Zeitleiste, Kapitel 14); maßgeblich ist allein der Schlüssel.
 
 ## 10.4 Warum die Dokumentebene je Art fest bleibt
 
@@ -1851,7 +1851,7 @@ Die Reihenfolge, in der eine Art entsteht (Beispiel: `revolve`). Jeder Punkt nen
 4. **Dokumentebene.** Die Regeln der Art, die auch ohne Bündler laufen müssen, stehen in einer Datei `app/src/document/kinds/revolve.ts` (`defineKind`, 10.4): `refs`, `operation`, `fieldSigns`, `plainLengths`, `problems`. Sie wird von Hand in die Tabelle `KIND_RULES` in `kinds/index.ts` eingetragen; ohne Eintrag lässt der Compiler die Art nicht zu. Dokumentprüfung, Längen und Formelfelder holen sich die Regeln von dort. Der Wächtertest (10.4) muss grün bleiben.
 5. **App-Ordner.** `app/src/steps/revolve/index.ts` mit `defineStepFromRules("revolve", glyph, { … })` (`app/src/steps/from-rules.ts`): Welche Körper der Schritt macht, liest und ändert und welche früheren Schritte er braucht, antworten die Regeln aus Punkt 4; die Datei liefert nur, was die Art darüber hinaus hat: `toolbar`, `defaults`, `defineCommands`, bei Bedarf ein eigenes `label`. Wer von den Regeln abweichen muss, nimmt `defineStep<RevolveFeature>({ … })` (10.1) mit allen Feldern. Das Symbol ist eine Datei unter `app/src/ui/glyphs/` (ein Satz Symbole je Datei, Namen aus der eigenen Datei) oder ein Eintrag in `glyph-data.ts`; selbst gezeichnet, isometrisch, Linien neutral, nur der geänderte Teil farbig.
 6. **UI-Modul.** `app/src/steps/revolve/ui.tsx` mit `defineStepUi` (10.2): Start aus Werkzeugleiste, Auswahl und Taste, Wahl in der Ansicht, Vorschau, ein Dialog aus dem Rahmen (`FeatureDialog` mit `FieldSpec`s, 12.1), Esc mit `useEscapeToCancel`, ein Rückgängig-Schritt bei OK. Für den „Bezug verloren“-Zustand ein `lost` im Auswahlfeld und `repick` im `StepCommandUi`.
-7. **Texte.** `app/src/i18n/de/revolve.ts` und `en/revolve.ts` (10.3) mit allen Worten der Art, auch den Meldungen der Probleme, die sie auslösen kann. Die Schlüssel stehen unter `steps.revolve.*`.
+7. **Texte.** `translations/de/steps/revolve.json` und `translations/en/steps/revolve.json` (10.3) mit allen Worten der Art, auch den Meldungen der Probleme, die sie auslösen kann. Die Schlüssel stehen unter `steps.revolve.*`.
 8. **Werkzeugleiste.** Der Eintrag `toolbar` im Beschreiber (12.2) mit `repeatable` (Pflicht: `true`, wenn die Leertaste den Befehl wiederholen darf, Kapitel 16); steht die Art noch in `screens/main/toolbar/planned.ts` (nur Werkzeuge, die es noch nicht gibt, stehen dort; heute nur Abrunden), wandert der Eintrag in den Beschreiber und wird dort gelöscht.
 9. **Zeitleiste und Baum.** Nichts, wenn die Art die Felder des Beschreibers ausfüllt. Wie eine Art ohne die Stellen auskommt, die noch an Extrudieren gebunden sind, zeigt 10.5 (`<art>-start.ts`).
 10. **Bearbeiten.** Löschen, Unterdrücken, Zurückrollen und Umbenennen laufen über `needs` und die Felder des Beschreibers (Kapitel 14); die Art braucht dafür keinen eigenen Code.
@@ -2098,7 +2098,7 @@ Eine Form ist ein `ShapeModule` in `app/src/model/sketch-shapes/<form>.ts` (11.1
 - **`RemovalHook.fate(element, removed, points)`** antwortet `"keep"`, `"remove"` oder `{ replace, remove? }` (das Element geändert, dazu Ids, die mitgehen). `RemovalHook.together(sketch, removed)` nennt vor dem ersten Durchgang Ids, die mit den genannten gehen müssen, weil gleich gebaute Elemente gleich fallen müssen. Der Spline-Hook (`spline.ts`) benutzt das: Eine Spiegelung oder Anordnung eines Splines verliert denselben Punkt an derselben Stelle in allen Kopien, sonst fände die Engine Kopie und Quelle verschieden gebaut. Der Anordnungs-Hook (`pattern.ts`) macht aus dem Löschen einer Kopie das Unterdrücken ihrer ganzen Instanz (`suppressed`, die übrigen Kopien der Instanz gehen mit) und lässt die Anordnung erst mit einer Quelle oder dem Mittelpunkt fallen; die Kopien der übrigen Instanzen bleiben gewöhnliche Elemente.
 - **Kopien nach einer Formel (`layPatternCopies`).** Folgt der Abstand, die Richtung oder der Winkel einer Anordnung einer Formel, ändert ein Parameter die Zahlen der Anordnung, ohne dass die Punkte des Dokuments sich bewegen. Der Löser startet aber bei den gesendeten Punkten und fände Quellen und Kopien gleich falsch. `layPatternCopies` (`model/sketch-relations.ts`) legt darum jede Kopie vor dem Senden auf das Bild ihrer Quelle nach den aktuellen Zahlen (Kopien innerhalb `SAME_PLACE_MM` bleiben, ein gelöstes Dokument, ein Zug und eine frische Anordnung kommen als dasselbe Objekt zurück; unterdrückte Plätze und eine Anordnung, der eine Zahl fehlt, bleiben). `forEngine` (`model/engine-input.ts`) ruft es für `model.sync` (jede Skizze der Zeitleiste) und `sketch.solve` auf, vor `withoutFormulas`. Beim Öffnen einer Skizze (`SketchEditorImpl.open`, `sketch-editor.ts`) zeigt die App danach das gelöste Ergebnis (`applySolved`), nicht die Punkte, wie das Dokument sie hält. Dieser gelöste Stand steht im Feld `shown`, solange das Dokument noch die älteren Punkte hält (nach einer Parameteränderung; sonst `null`). `workBasis()` liefert `shown ?? basis`: Jede Bearbeitung, jedes Ziehen und jede Messung beginnt auf dem, was der Nutzer sieht. Das Öffnen allein ändert das Dokument nicht und kostet keinen Rückgängig-Schritt; erst die erste Änderung schreibt die gelöste Skizze ins Dokument. Test: `tests/unit/model/sketch-pattern-formulas.test.ts`.
 - **`ShapeModule.normalize`** nimmt `Normalizer`s auf (`model/sketch-normalize.ts`): Regeln, die jede Skizze nach jeder Änderung in ihre Normalform bringen und das gleiche Objekt zurückgeben, wenn nichts zu tun ist. Eingebaut sind `emptyLists` (leere optionale Listen nie schreiben, 18.4) und `forms`. Der Spline setzt `startTangent` und `endTangent` auf `"free"`, wenn eine Tangente das Ende hält, und nimmt sie zurück, wenn nicht; die Marke `"cut"` eines gestutzten Endes lässt er stehen (24.4).
-- **`Invalid`** (`model/sketch-shape.ts`) ist die Ablehnung einer Eingabe. Ihre Meldung ist englisch (Befehle und Protokolle lesen sie). Hat sie einen **`code`** (`InvalidCode`), formuliert die Oberfläche sie selbst: `reject-model.ts` nimmt `sketch.reject.invalidCode.<code>` statt der Meldung. `INVALID_CODES` (`model/sketch-shape.ts`) ist die Liste aller Codes mit den Namen der Zahlen, die ihr Text nennt (nur ganze Zahlen: Eine Länge bräuchte die Einheit des Dokuments und das Dezimalzeichen der Sprache, darum nennen Sätze zu Längen keine Zahl). `InvalidCode` und `InvalidParams` sind daraus abgeleitet, und `new Invalid(Meldung, code, Zahlen)` ist so getippt, dass ein Code ohne seine Zahlen nicht übersetzt. Die Texte stehen in `i18n/de/sketch/invalid.ts` und `i18n/en/sketch/invalid.ts` (`reject.invalidCode.<code>`); die englische Datei ist gegen die deutsche getippt, ein fehlender Text bricht die Typprüfung. Ein Satz sagt, was an der Eingabe falsch ist und was zu tun ist; **was der Nutzer machte, steht im Titel** (`sketch.reject.<Werkzeug>Title`, zum Beispiel „Ellipse nicht übernommen“, „Spiegeln nicht möglich“; `reject-model.ts`). Ein Maß und eine Formel behalten den allgemeinen Titel („Diese Änderung ist nicht möglich“). Jede Ablehnung ohne Code erscheint mit ihrer englischen Meldung hinter „Diese Änderung ist nicht möglich“ (`HC-SKETCH-INVALID`); das ist nur dort erlaubt, wo nur ein Befehl oder ein Skript hinkommt (Prüfungen von Einheiten, Vorzeichen und Ids, die Werkzeuge und Felder vorher erledigen). Der Quelltexttest `tests/unit/model/invalid-codes.test.ts` liest `app/src` und bricht, wenn ein neues `new Invalid(…)` oder ein von Hand gebautes Ablehnungsergebnis (`reason: "invalid"`) ohne Code dasteht und nicht in `COMMAND_ONLY` mit Grund steht; ein Eintrag dort, den es nicht mehr gibt, bricht ihn ebenfalls. Er prüft außerdem, dass jeder Code einen deutschen und einen englischen Text hat (mit genau den Zahlen, die der Code nennt) und dass der Dialog (`rejectText`) den Satz unter dem Titel dessen zeigt, was der Nutzer machte.
+- **`Invalid`** (`model/sketch-shape.ts`) ist die Ablehnung einer Eingabe. Ihre Meldung ist englisch (Befehle und Protokolle lesen sie). Hat sie einen **`code`** (`InvalidCode`), formuliert die Oberfläche sie selbst: `reject-model.ts` nimmt `sketch.reject.invalidCode.<code>` statt der Meldung. `INVALID_CODES` (`model/sketch-shape.ts`) ist die Liste aller Codes mit den Namen der Zahlen, die ihr Text nennt (nur ganze Zahlen: Eine Länge bräuchte die Einheit des Dokuments und das Dezimalzeichen der Sprache, darum nennen Sätze zu Längen keine Zahl). `InvalidCode` und `InvalidParams` sind daraus abgeleitet, und `new Invalid(Meldung, code, Zahlen)` ist so getippt, dass ein Code ohne seine Zahlen nicht übersetzt. Die Texte stehen in `translations/{de,en}/sketch.json` (`sketch.reject.invalidCode.<code>`); ein Text, der in einer Sprache fehlt, bricht die Typprüfung, ebenso ein Code ohne Text und ein Text ohne Code (Typzeile in `tests/unit/model/invalid-codes.test.ts`). Ein Satz sagt, was an der Eingabe falsch ist und was zu tun ist; **was der Nutzer machte, steht im Titel** (`sketch.reject.<Werkzeug>Title`, zum Beispiel „Ellipse nicht übernommen“, „Spiegeln nicht möglich“; `reject-model.ts`). Ein Maß und eine Formel behalten den allgemeinen Titel („Diese Änderung ist nicht möglich“). Jede Ablehnung ohne Code erscheint mit ihrer englischen Meldung hinter „Diese Änderung ist nicht möglich“ (`HC-SKETCH-INVALID`); das ist nur dort erlaubt, wo nur ein Befehl oder ein Skript hinkommt (Prüfungen von Einheiten, Vorzeichen und Ids, die Werkzeuge und Felder vorher erledigen). Der Quelltexttest `tests/unit/model/invalid-codes.test.ts` liest `app/src` und bricht, wenn ein neues `new Invalid(…)` oder ein von Hand gebautes Ablehnungsergebnis (`reason: "invalid"`) ohne Code dasteht und nicht in `COMMAND_ONLY` mit Grund steht; ein Eintrag dort, den es nicht mehr gibt, bricht ihn ebenfalls. Er prüft außerdem, dass jeder Code einen deutschen und einen englischen Text hat (mit genau den Zahlen, die der Code nennt) und dass der Dialog (`rejectText`) den Satz unter dem Titel dessen zeigt, was der Nutzer machte.
 
 ## 20.2 Die Zeichenwerkzeuge
 
@@ -2125,7 +2125,7 @@ Ein Feld der Art `count` (`TypedFields`, `screens/sketch/typed-fields.ts`) liest
 
 `app/src/fonts/` macht aus Text, Schrift und Stärke die Umrisse: `load.ts` lädt die beiden mitgelieferten variablen WOFF2-Dateien beim Programmstart, `outline.ts` macht mit fontkit (Version 3, MIT) aus der Zeile mit `font.layout` (Kerning und Ligaturen der Schrift eingeschlossen) die Umrisse, `flatten.ts` macht sie für die Vorschau zu Streckenzügen. Die Stärke ist die Achse `wght` (100 bis 900). Die Höhe ist die der Großbuchstaben (`capHeight`). Die Koordinaten behalten fünf Nachkommastellen. Eine Höhe mit Formel lehnt die Form `text` ab (`sketch-shapes/text.ts`): Gespeicherte Umrisse folgen keinem Parameter. Nach `textOutline` prüft `text-form.ts` die Grenzen: Breite plus Lage höchstens `MAX_MODEL_EXTENT_MM`, Punkte, Kurven und Umrisssegmente höchstens `MAX_SKETCH_GEOMETRY`. fontkit steht mit seinen Abhängigkeiten in der Liste der Drittbausteine (`third_party/notices.sources.json`, `npm run check:notices`).
 
-**Texte je Paket.** Die Texte der Skizzenwerkzeuge stehen nicht in `de.ts` und `en.ts`, sondern je Paket in `app/src/i18n/de/sketch/<paket>.ts` und `en/sketch/<paket>.ts` (`draw-lines`, `draw-arcs`, `draw-curves`, `relations`, `text`). Eine Datei trägt ihren Typ aus der eigenen Datei in `SketchMessages` ein (`declare module "../../types.ts"`), die englische Datei ist dagegen getippt (`SketchTexts<"draw-lines">`). `mergeSketchTexts` (`i18n/core.ts`) führt sie unter `sketch.*` zusammen und bricht bei einem Text ab, den zwei Dateien oder der Kern setzen.
+**Texte je Paket.** Die Texte aller Skizzenwerkzeuge stehen in `translations/de/sketch.json` und `translations/en/sketch.json` unter `sketch.*`. Jedes Paket legt dort seine eigenen Schlüssel an; einen Schlüssel, der zweimal in einer Datei steht, nennt `npm run texts` (60.3).
 
 ## 20.6 Fangpunkte, Krümmungskamm und Tests der App
 
@@ -2438,7 +2438,7 @@ Die `edit`-Schicht fängt `Invalid` als „invalid“-Ergebnis und einen `RangeE
 | `{ ok: false, reason: "engine", error }` | Die Engine hat nicht geantwortet. |
 | `{ ok: false, reason: "invalid", message, code?, params?, binding?, malformed? }` | Die Änderung selbst ist nicht möglich. `code` und `params` für eine Ablehnung, die die Oberfläche in der Sprache des Nutzers formuliert; `message` bleibt Englisch. `binding`, wenn Formeln der Grund sind. `malformed`, wenn die Eingabe selbst fehlerhaft war. |
 
-**Ablehnungen (`Invalid`).** `new Invalid(englischeMeldung, "code", { name })` (`model/sketch-shape.ts`). Die Codes stehen in `INVALID_CODES` mit den Namen der Zahlen, die ihr Text trägt (`{name}` bei `moveBound`, `scaleFormula`, `modifyFormulaInUse`: der Name, den der Nutzer sieht, etwa `d3`), die Texte in `i18n/{de,en}/sketch/invalid.ts` als `sketch.reject.invalidCode.<code>`. Der Test `tests/unit/model/invalid-codes.test.ts` liest den Quelltext: Ein `new Invalid(…)` ohne Code ist nur dort erlaubt, wo nur ein Befehl oder ein Skript hinkommt, und jede solche Stelle steht dort mit einem Grund.
+**Ablehnungen (`Invalid`).** `new Invalid(englischeMeldung, "code", { name })` (`model/sketch-shape.ts`). Die Codes stehen in `INVALID_CODES` mit den Namen der Zahlen, die ihr Text trägt (`{name}` bei `moveBound`, `scaleFormula`, `modifyFormulaInUse`: der Name, den der Nutzer sieht, etwa `d3`), die Texte in `translations/{de,en}/sketch.json` als `sketch.reject.invalidCode.<code>`. Der Test `tests/unit/model/invalid-codes.test.ts` liest den Quelltext: Ein `new Invalid(…)` ohne Code ist nur dort erlaubt, wo nur ein Befehl oder ein Skript hinkommt, und jede solche Stelle steht dort mit einem Grund.
 
 | Gruppe | Codes |
 |---|---|
@@ -2503,7 +2503,7 @@ Der Text von `moveBound` ist neutral, weil auch das Skalieren ihn benutzt: „Di
 
 ## 23.8 Texte und Befehlstitel eines Moduls
 
-Die Texte eines Pakets stehen je Paket in `app/src/i18n/{de,en}/sketch/<paket>.ts` (11.2, 20.5), neu auch die Titel der Befehle in `app/src/i18n/{de,en}/commands/<paket>.ts` (Schlüssel `commands.sketch.<wort>.modify`) und Texte des Hauptfensters in `app/src/i18n/{de,en}/main/<paket>.ts` (`main.*`). `app/src/i18n/core.ts` sammelt sie mit je einem Glob; ein Schlüssel, den zwei Teile setzen, bricht beim Laden ab. `de.ts` und `en.ts` bleiben unberührt. Die Ablehnungstexte jedes Codes stehen in `i18n/{de,en}/sketch/invalid.ts`.
+Die Texte eines Pakets stehen in `translations/{de,en}/sketch.json` (11.2, 20.5), die Titel der Befehle in `translations/{de,en}/commands.json` (Schlüssel `commands.sketch.<wort>.modify`) und die Texte des Hauptfensters in `translations/{de,en}/main/<gruppe>.json` (`main.*`). Die Ablehnungstexte aller Codes stehen in `sketch.json` unter `sketch.reject.invalidCode`.
 
 # 24 App: Der Regelkern des Änderns
 
@@ -2747,7 +2747,7 @@ notifyOutcome(this.ctx, outcome, notLinked ? ["approxNotLinked"] : []);
 
 Die Worte stehen in `screens/sketch/notice-text.ts`: eine feste Zeile aus `sketch.notice.<id>`, eine `ModifyNote` über `modifyNoteText` (`model/texts.ts`): `dropped` als „Entfallen: d0 (Länge), Mittelpunkt“ (die Liste getrennt mit `sketch.dropped.separator`; ein Maß mit Namen und Art, eine Abhängigkeit mit ihrem Wort), `offsetOpen` als „Kontur nicht geschlossen: An einer Ecke neben einer angenäherten Kurve treffen sich die Kopien nicht.“
 
-Ein neuer Hinweis: die Id in `NoticeId` ergänzen und den Text unter `notice.*` in die eigene i18n-Datei des Pakets schreiben (Deutsch und Englisch); der Schlüssel darf nicht doppelt zu `design.ts` und `modify-seam.ts` stehen.
+Ein neuer Hinweis: die Id in `NoticeId` ergänzen und den Text unter `sketch.notice.*` in `translations/{de,en}/sketch.json` schreiben; einen doppelten Schlüssel nennt `npm run texts`.
 
 # 26 Protokoll: Abhängigkeiten, Erklärung und Vorschläge
 
@@ -2941,7 +2941,7 @@ Die Einstellung `sketchAutoOnFinish` (`prefs/settings.ts`, Standard `"off"`; Sch
 ## 28.7 Diagnose: Ablehnung und „Zum Teil schon festgelegt“
 
 - `reject-model.ts` baut den Dialog „Abhängigkeit nicht übernommen“ und nennt die Beteiligten aus `explained`: „Widerspricht:“ oder „Schon festgelegt durch:“. Die neue Abhängigkeit heißt „diese Abhängigkeit“. Fehlt `explained` (Zeit abgelaufen), steht die Liste der Engine wie vorher da. Der Dialog zeigt nur an; „Als Referenzmaß anlegen“ gibt es nur bei Maßen. Es gibt keine Vorschau mit vertauschter Abhängigkeit und keinen Ersatzvorschlag.
-- `SketchPartlyFixed.tsx` zeigt den Kasten „Zum Teil schon festgelegt: {Liste}. Die Skizze wird trotzdem gelöst.“ unter der Skizzenpalette. Die Liste ist `partiallyRedundant` der Antwort (`status-model.ts`, Zeile 36); der Kasten erscheint nur, solange es Einträge gibt, und das Symbol der Abhängigkeit bekommt den gestrichelten Rahmen (28.3). Die Texte stehen in `i18n/{de,en}/sketch/diagnosis.ts`.
+- `SketchPartlyFixed.tsx` zeigt den Kasten „Zum Teil schon festgelegt: {Liste}. Die Skizze wird trotzdem gelöst.“ unter der Skizzenpalette. Die Liste ist `partiallyRedundant` der Antwort (`status-model.ts`, Zeile 36); der Kasten erscheint nur, solange es Einträge gibt, und das Symbol der Abhängigkeit bekommt den gestrichelten Rahmen (28.3). Die Texte stehen in `translations/{de,en}/sketch.json`.
 - `SketchEditor.addConstraint` und `addDimension` übergeben `explain` mit der Id der neuen Abhängigkeit oder des neuen Maßes an die Engine; `opts.explain: false` lässt die Suche aus (die Automatik beim Linienzeichnen und das Maß-Werkzeug, die die Ablehnung selbst behandeln). `changeConstraints` erklärt nur, wenn `explain` den Index in `add` nennt, etwa beim Ersetzen von Tangente durch Krümmung. Die Ids kommen als `explained` im Ergebnis `rejected` an.
 - Für Skripte gilt dasselbe: `expectOk` (`commands/common.ts`) legt `explained` in die Details des Fehlers `refused` und hängt die Beteiligten an die englische Meldung. Das betrifft `sketch.constraint.add` und `sketch.dimension.add`; Befehle ohne neue Abhängigkeit haben kein `explained`.
 - Eine Abhängigkeit, die eine Kurve auf nichts zusammenfallen ließe (Horizontal und Vertikal auf einer Linie, alle Pole eines Splines in einem Punkt), erkennt die Engine nach dem Lösen (`collapsedCurve`, `sketch_solver.cpp`) und lehnt sie ab: `conflicting` mit den Abhängigkeiten, die es bewirken (mit `explain` auch `explained`; ohne, wie beim Neuaufbau, findet sie `explainCollapse`), `sketch_unsolvable` mit der Kurve, wenn eine einzelne Abhängigkeit es bewirkt. Beim Ziehen gilt der Schritt, der eine Kurve zusammenfallen ließe, als nicht gegangen.
@@ -3020,7 +3020,7 @@ Die Engine prüft einen Bezug in drei Stufen (`engine/src/features/geom_ref.hpp`
 2. `geomNeeds`: Welche früheren Schritte der Bezug braucht (für `needs`).
 3. `resolveGeom` bei jedem Neuaufbau: Die Geometrie, wie die Schritte davor sie hinterlassen haben. Teile von Körpern werden über ihren dauerhaften Namen gefunden (Kapitel 8). Passt das Teil nicht zu dem, was der Schritt braucht, entsteht `reference_unsuitable`; fehlt es oder ist es mehrdeutig, `reference_lost` oder `reference_ambiguous`. Die Engine rät nie, was gemeint war.
 
-`datum_degenerate` meldet ein Konstruktionselement, das aus seinen Bezügen nicht entsteht. Der Grund steht im Feld `Problem.reason` als stabiler Name, nach dem die App ihren Satz wählt (nie nach dem englischen Text); die Zahlen des Satzes stehen in `values`. Die Namen (28): `axis_tilted_out_of_plane`, `axis_beside_plane`, `planes_identical`, `planes_parallel`, `points_coincide`, `points_collinear`, `axis_points_coincide`, `curve_in_plane`, `line_parallel_to_plane`, `curve_misses_plane`, `curve_misses_plane_unmeasured`, `crossing_number_too_large`, `point_at_curve_centre`, `point_no_foot_on_face`, `path_no_length`, `fraction_off_path`, `distance_off_path`, `position_not_found`, `plane_perpendicular_to_axis`, `three_planes_two_parallel`, `three_planes_parallel_to_line`, `curves_identical`, `curves_parallel`, `curves_skew`, `curves_miss`, `lines_skew`, `lines_identical` und `axes_nearly_parallel`. Ein Grund, den die Engine noch nicht benennt, kommt ohne `reason`; die App sagt dann den allgemeinen Satz des Codes. Die Texte stehen in `app/src/i18n/{de,en}/problem/datum.ts` unter `datum_degenerate_<reason>`.
+`datum_degenerate` meldet ein Konstruktionselement, das aus seinen Bezügen nicht entsteht. Der Grund steht im Feld `Problem.reason` als stabiler Name, nach dem die App ihren Satz wählt (nie nach dem englischen Text); die Zahlen des Satzes stehen in `values`. Die Namen (28): `axis_tilted_out_of_plane`, `axis_beside_plane`, `planes_identical`, `planes_parallel`, `points_coincide`, `points_collinear`, `axis_points_coincide`, `curve_in_plane`, `line_parallel_to_plane`, `curve_misses_plane`, `curve_misses_plane_unmeasured`, `crossing_number_too_large`, `point_at_curve_centre`, `point_no_foot_on_face`, `path_no_length`, `fraction_off_path`, `distance_off_path`, `position_not_found`, `plane_perpendicular_to_axis`, `three_planes_two_parallel`, `three_planes_parallel_to_line`, `curves_identical`, `curves_parallel`, `curves_skew`, `curves_miss`, `lines_skew`, `lines_identical` und `axes_nearly_parallel`. Ein Grund, den die Engine noch nicht benennt, kommt ohne `reason`; die App sagt dann den allgemeinen Satz des Codes. Die Texte stehen in `translations/{de,en}/model.json` unter `datum_degenerate_<reason>`.
 
 **Rollen, die es nur als Menge gibt.** Die Flächen der Nut eines modellierten Gewindes (`flank+`, `flank-`, `root`, `start`, `end`) kommen in Stücken, deren Zahl mit den Werten des Gewindes wechselt. Ein anderer Schritt darf sie darum nur als Menge nennen, mit dem Namen ohne Stücknummer (`threadSetName` in `app/src/document/kinds/thread.ts`; die App setzt ihn bei jedem Klick in der Ansicht, `storedFaceName` in `steps/common/part-name.ts`). Welche Rollen das sind, sagt `StepData::setOnlyRole` (`feature.hpp`). Ein einzelner Bezug darauf als Ebene, etwa für die Spirale, ist `reference_unsuitable` mit dem Feld `plane.face` (`geom_ref.cpp`, Test `coil_plane_test.cpp`); ein Stück, das es nicht gibt, bleibt `reference_lost`.
 
@@ -3055,7 +3055,7 @@ Was im Code steht, nicht der ursprüngliche Plan:
 | Art | Weg | Dateien |
 |---|---|---|
 | `extrude` mit Verjüngung | `BRepOffsetAPI_DraftAngle` an den Seitenflächen; wo das nicht geht (freie Kurven), ein `BRepOffsetAPI_ThruSections` | `extrude_taper.cpp` |
-| `extrude` mit mehreren Bereichen | Jeder Bereich wird einzeln gebaut (`extrudeShapedRegions`), danach werden die Stücke, die sich berühren, zu einem Körper verbunden; jedes Verbinden wird am ganzen bisherigen Körper geprüft. Zwei Bereiche berühren sich, wenn dasselbe Stück einer Kurve (`LoopCurve::id`) beide begrenzt. Grenzen: `maxExtrudeRegions` = 5000 (Profil und `regions` zusammen; mehr lehnt die Prüfung des Schrittes als `bad_document` ab, `extrude.cpp`; die App prüft es ebenso, `MAX_EXTRUDE_REGIONS`) und `maxTouchingExtrudeRegions` = 256 für die größte Gruppe, die zusammenhängt (`largestTouchingGroup`, vor dem Bauen). Die Zeit wächst mit dem Quadrat dieser Zahl (100 Bereiche etwa 6 s, 255 etwa 46 s, so die Angabe am Protokoll); Bereiche, die getrennt bleiben, kosten je unter einer Millisekunde. Eine größere Gruppe lässt den Schritt mit dem Problem `extrude_too_many_touching` scheitern (`values`: `regions`, `allowed`); es wird nichts gebaut. Text der App: `app/src/i18n/de/problem/extrude.ts` | `extrude_taper.cpp`, `extrude.cpp` |
+| `extrude` mit mehreren Bereichen | Jeder Bereich wird einzeln gebaut (`extrudeShapedRegions`), danach werden die Stücke, die sich berühren, zu einem Körper verbunden; jedes Verbinden wird am ganzen bisherigen Körper geprüft. Zwei Bereiche berühren sich, wenn dasselbe Stück einer Kurve (`LoopCurve::id`) beide begrenzt. Grenzen: `maxExtrudeRegions` = 5000 (Profil und `regions` zusammen; mehr lehnt die Prüfung des Schrittes als `bad_document` ab, `extrude.cpp`; die App prüft es ebenso, `MAX_EXTRUDE_REGIONS`) und `maxTouchingExtrudeRegions` = 256 für die größte Gruppe, die zusammenhängt (`largestTouchingGroup`, vor dem Bauen). Die Zeit wächst mit dem Quadrat dieser Zahl (100 Bereiche etwa 6 s, 255 etwa 46 s, so die Angabe am Protokoll); Bereiche, die getrennt bleiben, kosten je unter einer Millisekunde. Eine größere Gruppe lässt den Schritt mit dem Problem `extrude_too_many_touching` scheitern (`values`: `regions`, `allowed`); es wird nichts gebaut. Text der App: `translations/de/model.json` | `extrude_taper.cpp`, `extrude.cpp` |
 | `revolve` | `BRepPrimAPI_MakeRevol` | `revolve_ops.cpp` |
 | `hole` | Der Werkzeugkörper entsteht mit `BRepPrimAPI_MakeRevol` aus dem Lochprofil | `hole_ops.cpp` |
 | `sweep`, `pipe` | `BRepOffsetAPI_MakePipeShell` | `sweep_ops.cpp`, `pipe_ops.cpp` |
@@ -3080,7 +3080,7 @@ Die Namen folgen `<Schritt-Id>:<Rolle>[:<Herkunft>]`, zum Beispiel `f5:base:<Fl�
 
 ## 31.1 Ein Ordner je Art, Regeln je Art
 
-Jede Art hat einen Ordner `app/src/steps/<art>/` mit `index.ts`, einem UI-Modul `ui.tsx` und den Hilfsdateien (Befehl, Editor, Formular, Meldungen, `<art>-start.ts`, 10.5). Gemeinsam gebaut sind die Grundkörper (`primitive-common`: `box`, `cylinder`, `sphere`, `torus`), Rippe und Steg (`wall-common`) und die Konstruktionsschritte (`construction-common`). Die Beschreiber entstehen mit `defineStepFromRules` (`app/src/steps/from-rules.ts`): Die Fragen, welche Körper ein Schritt macht und braucht, beantworten die Regeln der Art in `app/src/document/kinds/<art>.ts` (10.4), und das nur einmal. Der Ordner liefert nur Symbol, Werkzeugleiste, Befehle und Dialog. Die Texte stehen in `app/src/i18n/{de,en}/<art>.ts` unter `steps.<art>.*`.
+Jede Art hat einen Ordner `app/src/steps/<art>/` mit `index.ts`, einem UI-Modul `ui.tsx` und den Hilfsdateien (Befehl, Editor, Formular, Meldungen, `<art>-start.ts`, 10.5). Gemeinsam gebaut sind die Grundkörper (`primitive-common`: `box`, `cylinder`, `sphere`, `torus`), Rippe und Steg (`wall-common`) und die Konstruktionsschritte (`construction-common`). Die Beschreiber entstehen mit `defineStepFromRules` (`app/src/steps/from-rules.ts`): Die Fragen, welche Körper ein Schritt macht und braucht, beantworten die Regeln der Art in `app/src/document/kinds/<art>.ts` (10.4), und das nur einmal. Der Ordner liefert nur Symbol, Werkzeugleiste, Befehle und Dialog. Die Texte stehen in `translations/{de,en}/steps/<art>.json` unter `steps.<art>.*`.
 
 `app/src/document/kinds/` hält auch die gemeinsamen Regeln: `body-operation.ts` (die Wahl und die Zielkörper), `geom-ref.ts` und `refs.ts` (Bezüge prüfen), `plane-ref.ts` (Skizzenebenen), `derive.ts` (was ein Schritt macht und braucht, aus den Regeln abgeleitet) und `reconcile.ts`.
 
@@ -3145,7 +3145,7 @@ Strg + C und Strg + V arbeiten mit der eigenen Zwischenablage des Programms. Es 
 | `app/src/clipboard/use-clipboard.ts` | Verbindet die Tasten mit dem Hauptfenster: liest Auswahl und Zeiger, führt die Befehle aus, meldet Ergebnis und Ablehnung. |
 | `app/src/clipboard/notice.ts`, `ClipboardNotice.tsx` | Aus dem Grund einer Ablehnung (`details.reason`) wird der ruhige Hinweis über der Ansicht. |
 | `app/src/viewport/paste-target.ts`, `three-paste-target.ts` | Die Markierung der Zielfläche und das Ankerkreuz. |
-| `app/src/i18n/de/clipboard.ts`, `en/clipboard.ts` | Alle Texte (`steps.clipboard.*`). |
+| `translations/{de,en}/steps/clipboard.json` | Alle Texte (`steps.clipboard.*`). |
 
 ## 32.2 Die Befehle
 
@@ -3360,7 +3360,7 @@ Eine Art liegt in `app/src/analyses/<art>/` mit diesen Dateien:
 | `rules.ts` | `defineAnalysisRules`: Menügruppe (`faces`, `bodies`, `curves`) und Rang, `shows` (`colours`, `cut` oder `own`: was beim Einblenden mit anderen passiert), die Zielfamilie, die Vorgaben (`defaults()`), optional `settingIssues` für Grenzen zwischen zwei Feldern. |
 | `index.ts` | `plan(ctx, entry)` liefert Anfragen `{channel, key, ask(service)}` (der Schlüssel enthält die `meshKey`s der Körper); `build(ctx, entry)` liefert `{status, range?, surfaces?, combs?, lines?, markers?, volumes?, sections?}` für die Ansicht. Antworten holt `ctx.answer(want)`, Teures `ctx.memo`, Zahlen für die Eigenschaften `status.facts`. Optional `entryName`, `noTarget`, `startSettings`, `onPreview` für Live-Werte beim Ziehen ohne Engine-Anfrage. |
 | `ui.tsx` | `defineAnalysisUi<"<art>">({kind, Target, Settings, More?, Legend?, Active?})`; Gemeinsames in `analyses/common/` (Zeilen, Zahlenfelder, Ziele, Auswahl, Flächen). |
-| Texte | `app/src/i18n/{de,en}/main/analysis-<art>.ts`. |
+| Texte | `translations/{de,en}/main/analysis.json`. |
 
 Das Register (`registry.ts`, `ui-registry.ts`) sammelt die Arten; die Dokumentebene (`app/src/document/analyses.ts`, `analysis-rules.ts`) fragt nur die Regeln, nie den Namen einer Art. **Importregel:** Hinter der `index.ts` einer Art importiert nichts Werte aus `model/index.ts`, `screens/main/analysis-model.ts` oder dem Register (ein Test wacht). Farben stehen nur in `app/src/theme/` (ein Objekt je Farbreihe), nie in Dateien der Ansicht. Die Ansicht (`app/src/viewport/`) hat je ein Zeichenmodul: `section-clip.ts`, `section-cap.ts`, `section-handle.ts`, `three-section.ts` (Schnitt), `analysis-interference.ts`, `analysis-marker.ts` (Schwerpunkt und Berührpunkte), `analysis-lines.ts`, `analysis-envmap.ts`, `analysis-scalar.ts` (Arten mit Wertskala), `analysis-guides.ts` (Pfeile und Ringe), `analysis-groups.ts`, `analysis-mesh-lines.ts`. `analyses/requests.ts` führt die Anfragen aus; `document/measured.ts` hat das eine Zahlenformat aller Prüfwerkzeuge; `model/mass-combine.ts` (`combineMass(parts)` mit `density?`) ist die Stelle, an der ein Material seine Dichte einsetzen wird (`densityOf(body)` in `analyses/centerOfMass/content.ts`).
 
@@ -3381,7 +3381,7 @@ Das Register (`registry.ts`, `ui-registry.ts`) sammelt die Arten; die Dokumenteb
 - **Vollständig, bevor jemand liest.** `HeldMeshes.name()` liefert die Liste für eine Anfrage zusammen mit `complete()`, das die Körper ihrer Antwort aus genau dem ergänzt, was genannt war, Netz und Beschreibung als Paar. `ModelSync` ruft es auf, bevor die Anfrage als beantwortet gilt, denn nicht nur die Ansicht liest die Antwort (Abrunden und Fase nehmen die Tangentenketten aus `message.bodies`). Passt etwas nicht, wird derselbe Stand noch einmal angefragt, ohne etwas zu nennen. Eine Engine, die das Feld nicht kennt, lehnt den Befehl ab; dann geht die Liste nicht mehr mit, und alles kommt voll.
 - **Tests.** `held_meshes_test.cpp` und `held-meshes-engine.test.ts` nehmen eine Folge von Änderungen (Rückgängig, verschobene und abgeschaltete Schritte, andere Bezüge, Vorschau, Genauigkeit, anderes Dokument, Neustart der Engine) einmal mit und einmal ohne gehaltene Körper und vergleichen die Körper nach jeder.
 
-**App-Seite.** `app/src/steps/meshImport/` hat `index.ts`, `commands.ts`, `ui.tsx`, `Dialog.tsx`, `form.ts`, `spec.ts` (Einheiten und `guessUnit`: ein Netz, das nirgends länger als 1 ist, wird als Meter geschätzt), `messages.ts` und `pick-guard.ts`; Texte in `i18n/{de,en}/meshImport.ts`. `steps/measure/` hat `session.ts` (die laufende Messung, nie eine veraltete Zahl), `pick.ts` (was ein Klick bedeutet), `format.ts`, `draw.ts`, `Panel.tsx`, `Layer.tsx`, `card-place.ts`; „measure“ steht in `COMMANDS_WITHOUT_KIND`, weil es keine Schrittart ist. Dateien: `app/src/files/pack.ts` wirft `MeshFileMissing` (dann `HC-FILE-015` mit `missingMeshes`); Sicherungen bis 8 MiB packt die Seite selbst, fehlt eine Netzdatei, schreibt die Sicherung einen Platzhalter mit Prüfsumme (normales Speichern lehnt weiter ab). Die automatische Sicherung wartet nach einer großen Sicherung länger: eine Sekunde je 2,4 MiB, höchstens `maxWaitMs` (60 s).
+**App-Seite.** `app/src/steps/meshImport/` hat `index.ts`, `commands.ts`, `ui.tsx`, `Dialog.tsx`, `form.ts`, `spec.ts` (Einheiten und `guessUnit`: ein Netz, das nirgends länger als 1 ist, wird als Meter geschätzt), `messages.ts` und `pick-guard.ts`; Texte in `translations/{de,en}/steps/meshImport.json`. `steps/measure/` hat `session.ts` (die laufende Messung, nie eine veraltete Zahl), `pick.ts` (was ein Klick bedeutet), `format.ts`, `draw.ts`, `Panel.tsx`, `Layer.tsx`, `card-place.ts`; „measure“ steht in `COMMANDS_WITHOUT_KIND`, weil es keine Schrittart ist. Dateien: `app/src/files/pack.ts` wirft `MeshFileMissing` (dann `HC-FILE-015` mit `missingMeshes`); Sicherungen bis 8 MiB packt die Seite selbst, fehlt eine Netzdatei, schreibt die Sicherung einen Platzhalter mit Prüfsumme (normales Speichern lehnt weiter ab). Die automatische Sicherung wartet nach einer großen Sicherung länger: eine Sekunde je 2,4 MiB, höchstens `maxWaitMs` (60 s).
 
 ## 34.8 Tests und offene Punkte
 
@@ -3431,7 +3431,7 @@ Die Teile liegen in `protocol/parts/document/materials.json`; die Konstanten ste
 - Kein Material heißt „–“. Es wird nie eine Dichte geraten.
 - Eine Summe ist leer, sobald ein Körper kein Material oder kein Volumen hat. Die Anzeige sagt, wie viele Körper fehlen. Es gibt nie eine Summe, die unvollständig wie vollständig aussieht, und nie die Zahl 0 für „nichts gewogen“.
 
-**Schwerpunktanalyse:** Hat jeder Körper ein Material, ist sie der **Massenschwerpunkt** (Masse in der Karte, Trägheit in Masseneinheiten). Fehlt einem Körper das Material, ist sie der **Volumenschwerpunkt** (Dichte 1). Der Text sagt es und nennt die Körper ohne Material. Die Texte stehen in `app/src/i18n/{de,en}/main/analysis-centerOfMass.ts`.
+**Schwerpunktanalyse:** Hat jeder Körper ein Material, ist sie der **Massenschwerpunkt** (Masse in der Karte, Trägheit in Masseneinheiten). Fehlt einem Körper das Material, ist sie der **Volumenschwerpunkt** (Dichte 1). Der Text sagt es und nennt die Körper ohne Material. Die Texte stehen in `translations/{de,en}/main/analysis.json`.
 
 ## 35.3 Stückliste und CSV
 
@@ -3466,7 +3466,7 @@ Der Hauptprozess öffnet das Speichern-Fenster des Systems, hängt die Endung de
 - Windows-Gerätenamen, Datenströme und Pfade der Form `\\.\` oder `\\?\` werden abgelehnt (`isUnsafeTarget`).
 - Das Schreiben ist atomar (`writeFileAtomically`): erst eine Datei neben dem Ziel, dann ersetzen.
 
-**Fehlercodes:** `HC-EXPORT-001` kein Speicherplatz, `-002` keine Schreibrechte, `-003` Name oder Pfad ungültig oder zu lang oder Ordner weg, `-004` Datei in Benutzung, `-005` das System lehnt aus anderem Grund ab (Systemcode in der Meldung), `-006` der Export ließ sich nicht vorbereiten (auch zu groß), `-007` die Engine baute keine Datei (Kapitel 48), nichts geschrieben. `-001` bis `-005` sind die Dateifehler des Speicherns `HC-FILE-010` bis `-014` unter anderem Namen. Die Texte stehen in `app/src/i18n/{de,en}/export.ts`.
+**Fehlercodes:** `HC-EXPORT-001` kein Speicherplatz, `-002` keine Schreibrechte, `-003` Name oder Pfad ungültig oder zu lang oder Ordner weg, `-004` Datei in Benutzung, `-005` das System lehnt aus anderem Grund ab (Systemcode in der Meldung), `-006` der Export ließ sich nicht vorbereiten (auch zu groß), `-007` die Engine baute keine Datei (Kapitel 48), nichts geschrieben. `-001` bis `-005` sind die Dateifehler des Speicherns `HC-FILE-010` bis `-014` unter anderem Namen. Die Texte stehen in `translations/{de,en}/steps/export.json`.
 
 ## 35.5 Darstellung im Bild: Vorschaukugel und Umgebung
 
@@ -3687,7 +3687,7 @@ Hält man in der 3D-Ansicht die rechte Maustaste, öffnet sich ein Ring mit sech
 | `RingMenu.tsx` | nur Darstellung: `RingMenu` (Ring als SVG, Namensschild, Liste) und `RingStroke` (Strich mit Namensschild beim schnellen Ziehen) |
 | `use-ring-menu.tsx` | die Anbindung: die Hörer, die Zeitgeber, das Öffnen und Schließen, die Tastatur, der Fokus |
 | `app/src/ui/glyphs/ring.ts` | die Symbole `repeat`, `focusCentered`, `circleDashed` |
-| `app/src/i18n/{de,en}/main/ring.ts` | die Texte (`main.ring.*`) |
+| `translations/{de,en}/main/ring.json` | die Texte (`main.ring.*`) |
 
 Das Fenster (`MainWindow.tsx`) setzt `useRingMenu({ area, viewport, inSketch, build, t, show })` ein; `area` ist das Element `[data-view-area]`. Die Mitte benutzt `RepeatControl` (`peek`, `run`) aus `use-repeat-last.ts`, dieselbe Entscheidung `decideRepeat` wie die Leertaste. Die Liste am Körper benutzt `BodyTransparency.targetOfView`, `openForView` und `dialogForView` (`use-body-transparency.tsx`).
 
@@ -3732,7 +3732,7 @@ Die Befehlssuche ist eine einfache Liste, die die Taste S am Mauszeiger öffnet 
 | `search-store.ts` | der Zustand (offen am Zeiger oder am Feld, Text, Auswahl) als externer Speicher |
 | `CommandSearch.tsx`, `CommandSearchField.tsx` | die Darstellung: die Liste (Portal am `body`) und das Feld der Titelleiste |
 | `recents-schema.ts`, `recents.ts`, `recents-runtime.ts` | die zuletzt benutzten Befehle: Schlüssel, Prüfung, Speicher |
-| `app/src/ui/glyphs/search.ts`, `app/src/i18n/{de,en}/main/search.ts` | Symbole und Texte (`main.search.*`) |
+| `app/src/ui/glyphs/search.ts`, `translations/{de,en}/main/search.json` | Symbole und Texte (`main.search.*`) |
 
 Das Fenster (`MainWindow.tsx`) baut den Katalog bei jedem Öffnen frisch (`buildSearch`), damit die Gründe zum Stand von jetzt gehören, und gibt dem Ring beider Kontexte den Eintrag „Alle Befehle suchen“ (`actions.search`), der die Liste an der Stelle des Rings öffnet.
 
@@ -3774,7 +3774,7 @@ Die Seite „Linien“ des Einstellungsdialogs lässt Farbe, Stärke, Strichart 
 | `app/src/prefs/line-styles-store.ts` | der Speicher: liest beim Start alle 14 Schlüssel, eine Änderung gilt sofort (Zuhörer), geschrieben wird nach 250 ms Ruhe oder mit `flush` |
 | `app/src/theme/line-styles-runtime.ts` | der Speicher auf den Einstellungen des Programms, die Hooks `useLineOverrides`, `useViewTokens`, `useViewAreaLineVars`; schreibt die CSS-Variablen der geänderten Linienarten auf `<html>` (beim Import, also vor dem ersten Bild) |
 | `app/src/screens/main/LinesSettings.tsx`, `LinesPreview.tsx`, `lines-settings-model.ts` | die Seite, ihre Beispielszenen (SVG) und ihre reinen Regeln (Gruppen, Kontrastwarnung, Farbfelder, Gründe der festen Strichart, Eingaben) |
-| `app/src/i18n/{de,en}/main/lines.ts` | Texte `main.lines.*` |
+| `translations/{de,en}/main/lines.json` | Texte `main.lines.*` |
 
 ## 40.2 Eine Quelle
 
@@ -3823,7 +3823,7 @@ Die Seite „Tastatur“ des Einstellungsdialogs legt fest, welche Taste welchen
 | `app/src/keys/chord-label.ts`, `app/src/ui/KeyCap.tsx` | Wörter der Tasten je Sprache („Strg“, „Umschalt“), Tastenkappen, `tipWithKey` („… · Taste E“) |
 | `app/src/screens/main/body-tool-keys.ts` | der Tastengriff aller Werkzeuge des Reiters Körper außer Extrudieren |
 | `app/src/screens/main/KeysSettings.tsx`, `keys-settings-model.ts` | die Seite und ihre reinen Regeln (Suche nach Wortanfang und Taste, Filter, Gruppen) |
-| `app/src/i18n/{de,en}/main/keys.ts` | Texte `main.keys.*` |
+| `translations/{de,en}/main/keys.json` | Texte `main.keys.*` |
 
 ## 41.2 Was eine Taste ist
 
@@ -4543,7 +4543,7 @@ Jede Art läuft in einem Kindprozess. Nach einem gefangenen Speicherfehler endet
 
 **Regeln ohne Oberfläche** (`files/import-model.ts`, in `tests/unit/files/import-model.test.ts` geprüft): `readImport` liest nach Format (STEP und IGES über `readCad`, 3MF über `readParts`, STL und OBJ über `read`) und gibt eine Vereinigung `ImportRead` zurück. `fileUnitOf` und `unitOfRead` machen aus dem Text des Lesers („INCH“, „MM“) die Einheit mit dem Faktor `MM_PER_FILE_UNIT`; eine Datei, die eine Einheit nennt, ist von der Engine schon in Millimeter umgerechnet, das Fenster zeigt nur Einheit und Faktor („Zoll, mal 25,4“) und die Größe in beiden Einheiten. Für STL und OBJ (keine Einheit in der Datei) schlägt `suggestedMeshUnit` Millimeter vor (Meter nur, wenn das Netz sonst winzig wäre, `guessUnit`), die Wahl `MESH_UNIT_CHOICES` (mm, cm, m, in) geht als `unit` in den Schritt `meshImport`; `sizeText` und `sizeWarning` (über 1000 mm oder unter 2 mm in jeder Richtung) liefern die Größenzeile. `defaultTarget` und `isEmptyUnsaved`: das offene Dokument ist das Ziel, ein leeres, nie gespeichertes Dokument wird ersetzt. `contentOf` listet die Körper, `reportOf` macht aus den Angaben der Engine die Liste „Beim Lesen gefunden“ (`ReportEntry` mit Ton, Textschlüssel und Werten; nur das, was die Engine liefert, ohne Zeilen- oder Stellenangaben), `joinedFaces` sagt, ob Flächen verbunden wurden (dann steht unter der Liste, dass nur das verändert wurde). `buildImport` baut das Dokument aus dem offenen oder aus einem leeren (die Ids kommen aus `max(doc.nextId, store.nextIdValue)`); der Schritt ist **eine** Übernahme (`store.commit`, ein Schritt zurück) oder, bei „neues Dokument“, `FileFlow.importAsNew`.
 
-**Das Fenster** (`ImportView` zeichnet nur aus Eigenschaften, `ImportDialog` hält Zustand und Engine-Aufrufe): zwei Spalten wie das Fenster „Exportieren“ (`size="xl"`, `SectionHead`, `ChoiceRow`), links Datei, Ziel, Einheit und Größe, rechts Inhalt, Aufbau und die Liste. Alle Zeilen haben feste Höhen, damit sich beim Wechsel der Wahl nichts verschiebt. Die Prüfsumme des gelesenen Netzes wird mit `ModelMeshes.hold` gehalten, solange das Fenster offen ist. Der Schalter `MESH_IMPORT_READY` (`steps/meshImport/ready.ts`) steht auf `false`: Das Werkzeug „Netz einfügen“ und seine Gruppe „Einfügen“ sind aus der Werkzeugleiste, der Schritt `meshImport` und sein Bearbeitungsdialog bleiben. Texte: `i18n/{de,en}/import.ts` (`steps.import.*`) und `commands/import.ts`.
+**Das Fenster** (`ImportView` zeichnet nur aus Eigenschaften, `ImportDialog` hält Zustand und Engine-Aufrufe): zwei Spalten wie das Fenster „Exportieren“ (`size="xl"`, `SectionHead`, `ChoiceRow`), links Datei, Ziel, Einheit und Größe, rechts Inhalt, Aufbau und die Liste. Alle Zeilen haben feste Höhen, damit sich beim Wechsel der Wahl nichts verschiebt. Die Prüfsumme des gelesenen Netzes wird mit `ModelMeshes.hold` gehalten, solange das Fenster offen ist. Der Schalter `MESH_IMPORT_READY` (`steps/meshImport/ready.ts`) steht auf `false`: Das Werkzeug „Netz einfügen“ und seine Gruppe „Einfügen“ sind aus der Werkzeugleiste, der Schritt `meshImport` und sein Bearbeitungsdialog bleiben. Texte: `translations/{de,en}/steps/import.json` (`steps.import.*`) und `translations/{de,en}/commands.json`.
 
 **Grenzen dieses Standes.** Nichts wird erkannt, repariert oder in Schritte zurückverwandelt: Der Bericht sagt nur, was die Engine gemeldet hat. Netzdateien bleiben Netzkörper.
 
@@ -4666,7 +4666,7 @@ Ein zweites `print-send` desselben Fensters während des ersten wird abgelehnt.
 | `HC-PRINT-007` | Datei nicht gebaut (Engine, `meshKey`, zu groß) oder nicht übergeben |
 | `HC-PRINT-008` | „Leeren“ konnte nicht alles löschen |
 
-Texte: `app/src/print/print-model.ts` (`printFailureText`), `i18n/{de,en}/print.ts` (`steps.print.error.e00N`).
+Texte: `app/src/print/print-model.ts` (`printFailureText`), `translations/{de,en}/steps/print.json` (`steps.print.error.e00N`).
 
 ## 51.7 Seite
 
@@ -5403,7 +5403,7 @@ Zeigt man eine Weile auf ein Werkzeug (oder geht mit der Tastatur hin), erschein
 
 ### Einführung und Hinweise (der Live-Helfer)
 
-- **Einführung** (`IntroDialog.tsx`, `IntroArt.tsx`): ein Dialog fester Größe mit sechs Schritten (`INTRO_STEPS`; `INTRO_CONTENT`: `welcome`, `sketch`, `draw`, `extrude`, `view`, `help`). Er kommt einmal von selbst beim ersten Start; der letzte Schritt bietet „Hinweise zeigen“ an. Die Wörter stehen in `main.liveHelper.intro.steps.<name>` (`i18n/de/main/liveHelper.ts` und `en`).
+- **Einführung** (`IntroDialog.tsx`, `IntroArt.tsx`): ein Dialog fester Größe mit sechs Schritten (`INTRO_STEPS`; `INTRO_CONTENT`: `welcome`, `sketch`, `draw`, `extrude`, `view`, `help`). Er kommt einmal von selbst beim ersten Start; der letzte Schritt bietet „Hinweise zeigen“ an. Die Wörter stehen in `main.liveHelper.intro.steps.<name>` (`translations/{de,en}/main/liveHelper.json`).
 - **Hinweise** (`HintsLayer.tsx`, `hint-place.ts`): Die Seite wird abgedunkelt, ein dünner scharfer Rahmen steht um das echte Bedienelement, und eine ruhige Karte mit Titel, ein oder zwei Sätzen, „Schritt x von y“, „Weiter“ und „Überspringen“ sagt, was es tut. Die Ebene liegt über dem ganzen Hauptfenster, auch über dem Bereich der Hilfe, und behält die Tastatur (Tab bleibt auf der Karte, Esc beendet, die Pfeiltasten gehen weiter und zurück). Die Bedienelemente erkennt sie an `data-hint="<id>"`; ein Element, das gerade nicht auf der Seite ist, wird übersprungen, ein Hinweis zeigt also nie ins Leere. Der Rahmen folgt dem Element, solange das Fenster seine Größe ändert oder etwas scrollt (jede Bildfolge eine Messung, nur solange die Hinweise offen sind). Die letzte Karte hat den Knopf „Handbuch öffnen“.
 - **Welche Hinweise es gibt** (`live-helper-model.ts`): zwei Ansichten (`HINT_VIEWS`: `main`, `sketch`). `HINT_ORDER.main` ist `start`, `tools`, `browser`, `timeline`, `search`, `help`; `HINT_ORDER.sketch` ist `draw`, `palette`, `browser`, `navigator`, `finish`, `timeline`, `help`. Die Wörter stehen in `main.liveHelper.hints.<ansicht>.<id>`.
 - **Die Marken `data-hint`** sitzen an: `start` am Werkzeug „Skizze“ (`Toolbar.tsx`, `ToolButton`), `tools` an der Werkzeugzeile (außerhalb der Skizze), `draw` an der Gruppe „Erzeugen“ des Skizzen-Reiters (`Group`, Eigenschaft `hint`), `finish` am Knopf „Skizze beenden“, `browser` am Baum (`BrowserTree.tsx`), `timeline` an der Zeitleiste (`Timeline.tsx`), `search` am Suchfeld (`CommandSearchField.tsx`), `help` an der Gruppe aus Buch und Fragezeichen in der Titelleiste (`TitleBar.tsx`), `palette` an der Skizzen-Palette (`SketchPalette.tsx`) und `navigator` am Achsen-Navigator (`viewport/AxisNavigator.tsx`). `tests/unit/help/hint-marks.test.ts` prüft, dass jede Id in `HINT_ORDER` irgendwo in `app/src/screens` oder `app/src/viewport` als Marke (oder als Eigenschaft `hint`) vorkommt.
@@ -5417,7 +5417,7 @@ Ein neues Werkzeug (Körper- oder Skizzenwerkzeug; für die Art selbst gilt Kapi
 
 1. **Handbuch, beide Sprachen.** Ein Abschnitt in `docs/handbuch/de/HANDBUCH.md` und `docs/handbuch/en/HANDBOOK.md` mit derselben Nummer; Bilder aus dem Aufnahmeskript, nie von Hand. `npm run check:manual` und `npm run check:manual-anchors` zeigen, was nicht stimmt.
 2. **Kennung.** Jedes Werkzeug der Werkzeugleiste braucht einen Abschnitt für den Link der Karte: ein Thema in `MANUAL_ANCHORS` (`app/src/help/manual-anchors.ts`) mit der Kennung des Abschnitts, dann entweder ein Eintrag in `tool-topics.ts` (`furtherToolTopic`) oder, wenn auch F1 bei dem laufenden Werkzeug dorthin springen soll, ein Eintrag in `COMMAND_TOPIC` (Körperwerkzeug, Schlüssel ist der Befehl) oder in `SKETCH_TOOL_TOPIC` (Skizzenwerkzeug, Schlüssel ist die Id) in `help-context.ts`. Ohne Eintrag zeigt F1 die Übersicht der Gruppe beziehungsweise „Zeichnen“.
-3. **Karte.** Die Id in `TOOL_HELP_IDS` (`tool-help.ts`, im Reiter des Werkzeugs) und der Text unter `main.helpTools.<reiter>.<id>` in `app/src/i18n/de/main/helpTools.ts` und `en/main/helpTools.ts`: ein oder zwei Sätze, 20 bis 220 Zeichen (`tests/unit/help/tool-help.test.ts`). Das gilt für jedes Werkzeug der Werkzeugleiste, auch eines, das nur im Gruppenmenü steht: `tests/unit/help/tool-catalogue.test.ts` geht den ganzen Katalog durch (Knöpfe und Menüeinträge beider Reiter) und schlägt fehl, wenn ein Werkzeug keinen Text in beiden Sprachen oder keinen Abschnitt hat, der in beiden Handbüchern steht. Bei gleicher Id in beiden Reitern (`fillet`, `mirror`, `move`, `scale`) bekommt der Clip des Skizzenwerkzeugs den Vorsatz `sketch-` (`SKETCH_CLIP_PREFIXED`).
+3. **Karte.** Die Id in `TOOL_HELP_IDS` (`tool-help.ts`, im Reiter des Werkzeugs) und der Text unter `main.helpTools.<reiter>.<id>` in `translations/de/main/helpTools.json` und `translations/en/main/helpTools.json`: ein oder zwei Sätze, 20 bis 220 Zeichen (`tests/unit/help/tool-help.test.ts`). Das gilt für jedes Werkzeug der Werkzeugleiste, auch eines, das nur im Gruppenmenü steht: `tests/unit/help/tool-catalogue.test.ts` geht den ganzen Katalog durch (Knöpfe und Menüeinträge beider Reiter) und schlägt fehl, wenn ein Werkzeug keinen Text in beiden Sprachen oder keinen Abschnitt hat, der in beiden Handbüchern steht. Bei gleicher Id in beiden Reitern (`fillet`, `mirror`, `move`, `scale`) bekommt der Clip des Skizzenwerkzeugs den Vorsatz `sketch-` (`SKETCH_CLIP_PREFIXED`).
 4. **Clip (wahlfrei).** Eine Szene in `tests/e2e/specs/manual-clips.spec.ts` unter der Id des Werkzeugs (bei gleicher Id von Skizzen- und Körperwerkzeug mit dem Vorsatz `sketch-`), dann Aufnehmen und `npm run build:clips` (53.4). Dazu die Marke `<!--clip:id-->` in beiden Handbüchern, die Namen in `CLIP_TITLES` und die Id in `SKETCH_CLIPS` oder `BODY_CLIPS`. Jede Clip-Datei gehört genau einem Werkzeug mit Karte (`tests/unit/help/clip-map.test.ts`); jedes Werkzeug mit Karte muss in der Werkzeugleiste seines Reiters stehen.
 5. **Hinweis (selten).** Die zehn Hinweise gehören zu Bedienelementen der Ansicht, nicht zu einzelnen Werkzeugen. Ein neuer Hinweis braucht die Id in `HintId` und `HINT_ORDER` (`live-helper-model.ts`), die Marke `data-hint` am Element, die Wörter unter `main.liveHelper.hints.<ansicht>.<id>` in beiden Sprachen und, wenn der Hinweis die Einführung berührt, den passenden Schritt in `main.liveHelper.intro.steps`.
 6. **Dokumentation der Funktion.** `docs/funktionen/funktionen.json`, dann `npm run features` (Kapitel 17, Punkt 11).
@@ -5434,7 +5434,8 @@ Die Skripte stehen in `package.json`. Die Spalte „Was es tut“ folgt dem Befe
 
 | Skript | Befehl | Was es tut |
 |---|---|---|
-| `typecheck` | `tsc -p tsconfig.app.json && tsc -p tsconfig.desktop.json && tsc -p tsconfig.node.json` | Prüft die Typen der App (`tsconfig.app.json`), des Desktop-Teils (`tsconfig.desktop.json`) und der Werkzeug-Dateien (`tsconfig.node.json`: `config`, `tests`, `scripts/notices`, `scripts/features`, `scripts/ci` und die Konfigurationen von Vite, Vitest und Playwright). |
+| `typecheck` | `node scripts/i18n/catalogue.ts --check && tsc -p tsconfig.app.json && tsc -p tsconfig.desktop.json && tsc -p tsconfig.node.json` | Prüft zuerst die Texte (60.1), dann die Typen der App (`tsconfig.app.json`), des Desktop-Teils (`tsconfig.desktop.json`) und der Werkzeug-Dateien (`tsconfig.node.json`: `config`, `tests`, `scripts/notices`, `scripts/features`, `scripts/ci` und die Konfigurationen von Vite, Vitest und Playwright). |
+| `texts` | `node scripts/i18n/catalogue.ts` | Prüft die deutschen und englischen Texte und schreibt `messages.generated.ts` neu (60.3). |
 | `lint` | `oxlint --type-aware --deny-warnings …` über `app`, `desktop`, `config`, `scripts`, `tests` und die Konfigurationsdateien | Jede Warnung ist ein Fehler. |
 | `test` | `vitest run` | Alle Unit-Tests (`tests/unit/`). |
 | `test:e2e` | `node tests/e2e/run.mjs` | Die Ende-zu-Ende-Läufe gegen das echte Programm (Electron mit der nativen Engine) auf diesem Rechner; baut die Bündel einmal. Weitere Argumente gehen an `playwright test`. Umgebung: `HALFCUBE_E2E_SKIP_BUILD=1` (Bündel des vorigen Laufs), `HALFCUBE_E2E_ENGINE_EXE=<Pfad>` (andere Engine, Kapitel 17 Punkt 12), `HALFCUBE_E2E_FORCE_DPR=<Faktor>` (Skalierung der Fenster, Vorgabe 1). Die Fenster öffnen inaktiv und nehmen den Fokus nicht. |
@@ -5814,24 +5815,26 @@ Gilt ein Paar nur mit einer begründeten Ausnahme, steht sie im Test mit dem Gru
 
 # 60 Texte und Übersetzungen
 
-Deutsch ist die Quelle aller Texte, Englisch der Ersatz für alles, was einer Sprache fehlt. Beide stehen als getippter Code im Projekt. Jede weitere Sprache ist ein Ordner mit Datendateien (60.4), den auch jemand ohne Programmierkenntnisse pflegen kann. Angelegt sind Italienisch, Spanisch, Französisch und Russisch; wählbar wird eine Sprache erst, wenn sie vollständig ist und die Prüfung besteht (60.6).
+Deutsch ist die Quelle aller Texte, Englisch der Ersatz für alles, was einer Sprache fehlt. Jede Sprache, auch diese beiden, ist ein Ordner mit JSON-Dateien unter `translations/` (60.4), den auch jemand ohne Programmierkenntnisse pflegen kann. Angelegt sind Italienisch, Spanisch, Französisch und Russisch; wählbar wird eine Sprache erst, wenn sie vollständig ist und die Prüfung besteht (60.6).
 
 ## 60.1 Aufbau
 
-- **Kern:** `app/src/i18n/de.ts` und `en.ts`. Deutsch legt die Form fest (`typeof de`), Englisch ist gegen sie getippt (`CoreMessages` in `types.ts`): Ein Schlüssel, der nur in einer Sprache steht, lässt sich nicht übersetzen.
-- **Stücke je Paket:** Wer eine Schrittart oder ein Werkzeug anlegt, bringt eigene Dateien mit, statt `de.ts` zu ändern. `core.ts` findet sie mit `import.meta.glob`:
+- **Dateien:** `translations/de/` und `translations/en/` haben dieselben Dateinamen und Schlüssel wie die anderen Sprachen. Jede Datei trägt ihre Texte unter dem vollen Schlüssel. Welche Datei zu einem Schlüssel gehört, sagt allein der Schlüssel (`fileOfKey` in `scripts/i18n/places.ts`):
 
-| Ordner (je `de/` und `en/`) | Landet in | Inhalt |
+| Schlüssel | Datei (je `de/` und `en/`) | Inhalt |
 |---|---|---|
-| `de/<art>.ts` | `steps.<art>.*` | Texte einer Schrittart; der Dateiname ist die Art |
-| `de/sketch/<name>.ts` | `sketch.*` | Skizzenwerkzeuge und -formen |
-| `de/main/<name>.ts` | `main.*` | Hauptfenster |
-| `de/commands/<name>.ts` | `commands.*` | Titel der Befehle (Befehlssuche, Kapitel 39) |
-| `de/problem/<art>.ts` | `model.problem.*` | Worte zu den Problemcodes der Engine |
+| `steps.<art>.*` | `steps/<art>.json` | Texte einer Schrittart |
+| `main.<gruppe>.*` | `main/<gruppe>.json` | Hauptfenster |
+| `main.<text>` | `main/general.json` | Texte des Hauptfensters ohne Gruppe |
+| `<bereich>.*` | `<bereich>.json` | alles andere, zum Beispiel `common.json`, `sketch.json`, `commands.json` (Titel der Befehle, Kapitel 39), `model.json` (Worte zu den Problemcodes der Engine) |
 
-- **Zusammenführen:** `mergeTexts` setzt Gruppen zusammen. Ein Schlüssel, den zwei Dateien (oder eine Datei und der Kern) setzen, ist ein Fehler im Code und wirft beim Laden, mit Namen von Datei und Schlüssel. Die Reihenfolge der Dateien ändert das Ergebnis nicht.
-- **Typen:** Jede deutsche Datei trägt ihre Form in eine Schnittstelle ein (`declare module "../types.ts" { interface StepMessages { … } }`, ebenso `SketchMessages`, `MainMessages`, `CommandMessages`, `ProblemMessages`); die englische Datei wird gegen sie getippt (`MainTexts<K>` und die Verwandten). `MessageKey` ist die Vereinigung aller Pfade und wird beim Übersetzen geprüft.
+- **Laden:** `app/src/i18n/files/de.ts` und `en.ts` sammeln alle Dateien ihres Ordners, `putFiles` (`merge.ts`) legt sie übereinander. Die Texte des Installationsprogramms (`setup.json`) gehören nicht zum Fenster.
+- **Typen:** `app/src/i18n/messages.generated.ts` beschreibt die Form des Katalogs. `npm run texts` (`scripts/i18n/catalogue.ts`) schreibt die Datei aus den deutschen Dateien; sie enthält nur Schlüssel, wird eingecheckt und nie von Hand geändert. Sie ändert sich nur, wenn Schlüssel dazukommen, wegfallen oder umbenannt werden. `MessageKey` ist die Vereinigung aller Pfade und wird beim Übersetzen geprüft: Ein falscher Schlüssel in `t("…")` ist ein Compilerfehler.
+- **Prüfung vor dem Bau:** `npm run typecheck` ruft zuerst `catalogue.ts --check` auf. Es bricht mit einer Meldung, die Datei und Schlüssel nennt, wenn ein Schlüssel nur in Deutsch oder nur in Englisch steht, doppelt oder in der falschen Datei steht, zugleich Text und Gruppe ist oder einen Punkt im Namen hat, ein Text leer ist (bis auf eine genannte Ausnahme) oder kein Text ist, die Platzhalter sich unterscheiden (`{product}` zählt nicht mit), der Produktname ausgeschrieben ist (Webadressen ausgenommen), ein weiches Trennzeichen unsichtbar in der Datei steht, eine Notiz auf einen unbekannten Schlüssel zeigt oder die Typdatei veraltet ist.
+- **Notizen:** `translations/notes.json` sagt Übersetzern, was man dem Wortlaut nicht ansieht: eine flache Liste auf Englisch, Schlüssel und Notiz. Der Schlüssel ist ein Text oder eine Gruppe; die Notiz einer Gruppe gilt für alles darunter.
+- **Weiches Trennzeichen:** In den Dateien steht es als `\u00ad`, nie als unsichtbares Zeichen.
 - **Produktname:** In Texten steht `{product}`; `bindProduct` ersetzt es einmal beim Laden durch den Namen aus `branding/branding.json`. Der Test `tests/unit/branding-literals.test.ts` verbietet den Namen als Wortlaut im Code.
+- **Außerhalb des Katalogs:** Einige kleine Texte, die nur ein Programmteil braucht, stehen als JSON-Dateien neben dessen Code.
 
 ## 60.2 Laufzeit
 
@@ -5839,7 +5842,7 @@ Deutsch ist die Quelle aller Texte, Englisch der Ersatz für alles, was einer Sp
 
 - `t(key, params)` schlägt den Schlüssel nach und füllt `{name}`-Platzhalter (`formatMessage`). Ein Platzhalter ohne Wert bleibt sichtbar, ein unbekannter Schlüssel wirft (`lookup`).
 - **Startsprache:** die gespeicherte Wahl (Einstellung `language`); gibt es keine, die Wahl des Installers (Kapitel 62), sonst die erste Systemsprache, wenn das Programm sie anbietet, sonst Englisch (`resolveInitialLanguage`). Die Wahl wird einmal gespeichert; später gilt nur noch die des Benutzers. Eine gespeicherte Sprache, die diese Fassung nicht anbietet, zeigt Englisch und bleibt gespeichert. `document.documentElement.lang` folgt.
-- **Laden:** Deutsch und Englisch sind immer da. Jede andere Sprache ist ein eigenes Stück des Bündels (`app/src/i18n/files/<kürzel>.ts`) und wird beim ersten Gebrauch aus den Dateien des Programms gelesen, nie aus dem Netz. `main.tsx` zeichnet erst nach `i18n.ready`; so blitzt beim Start keine andere Sprache auf. Beim Umschalten bleibt das Fenster in der alten Sprache, bis die neue da ist; die letzte Wahl gilt. Lässt sich eine Sprache nicht lesen, bleibt das Fenster, wie es ist (beim Start: Englisch), und der Fehler steht im Protokoll.
+- **Laden:** Deutsch und Englisch sind immer da, weil sie Teil des Hauptstücks des Bündels sind. Jede andere Sprache ist ein eigenes Stück des Bündels (`app/src/i18n/files/<kürzel>.ts`) und wird beim ersten Gebrauch aus den Dateien des Programms gelesen, nie aus dem Netz. `main.tsx` zeichnet erst nach `i18n.ready`; so blitzt beim Start keine andere Sprache auf. Beim Umschalten bleibt das Fenster in der alten Sprache, bis die neue da ist; die letzte Wahl gilt. Lässt sich eine Sprache nicht lesen, bleibt das Fenster, wie es ist (beim Start: Englisch), und der Fehler steht im Protokoll.
 - **Fenster:** Abgelöste Bereichsfenster gehören zum selben Baum und wechseln mit. Der Hauptprozess hat keine Texte; die Beschriftung seiner Dialoge schickt die Seite mit.
 - Im Kanal `dev` erzwingt `?lang=<kürzel>` eine Sprache für einen Seitenaufruf, ohne zu speichern, auch eine unfertige. `?lang=pseudo` verlängert jeden deutschen Text (60.7).
 - **Zahlen und Daten:** `localeOf(language)` gibt die Kennung für `Intl`, `usesDecimalComma(language)` oder `decimalComma` aus `useI18n()` das Dezimalzeichen, `formatTimestamp` den Zeitstempel. Nie `language === "de"` abfragen, um etwas über Zahlen zu erfahren. Eingabefelder lesen in jeder Sprache Komma und Punkt; Formeln und Dokumente ändern sich durch die Sprache nicht.
@@ -5847,11 +5850,13 @@ Deutsch ist die Quelle aller Texte, Englisch der Ersatz für alles, was einer Sp
 
 ## 60.3 Einen Text anlegen
 
-1. Passende Stelle wählen: gehört der Text zu einer Schrittart, ihre Datei `de/<art>.ts`; zu einem Skizzenwerkzeug `de/sketch/<name>.ts`; zum Hauptfenster `de/main/<name>.ts`; sonst den Kern `de.ts`.
-2. Den deutschen Schlüssel mit Text eintragen. Platzhalter als `{name}`. Den Produktnamen als `{product}`, nie als Wort.
-3. Dieselbe Stelle in `en/…` mit demselben Schlüssel und denselben Platzhaltern eintragen. Der Übersetzer ist der Compiler: Es lässt sich sonst nicht bauen.
-4. Im Code `t("…")` mit dem vollen Pfad benutzen.
-5. `npx vitest run tests/unit/i18n` prüfen lassen.
+1. Die Datei nach dem Schlüssel wählen: `steps.hole.*` steht in `steps/hole.json`, `main.keys.*` in `main/keys.json`, ein Text direkt unter `main` in `main/general.json`, alles andere in `<bereich>.json`.
+2. Den deutschen Text in `translations/de/…` eintragen und den englischen mit demselben Schlüssel in `translations/en/…`. Platzhalter als `{name}`, den Produktnamen als `{product}`, nie als Wort.
+3. Ist der Sinn aus dem Text nicht klar, eine Notiz in `translations/notes.json` ergänzen.
+4. `npm run texts` ausführen. Danach kennt der Compiler den Schlüssel.
+5. Im Code `t("…")` mit dem vollen Pfad benutzen.
+6. Die anderen Sprachen wie bisher mit `translations:work` und `translations:apply` nachziehen (60.5).
+7. `npm run typecheck` und `npx vitest run tests/unit/i18n` prüfen lassen.
 
 Die Tests in `tests/unit/i18n/i18n.test.ts` stellen zur Laufzeit sicher: gleiche Schlüssel und gleiche Platzhalter in beiden Sprachen, kein leerer Text (bis auf eine genannte Ausnahme), im Deutschen Anrede mit „du“, kein deutscher Text, der unübersetzt im Englischen steht. Weitere Dateien halten festgenagelte Formulierungen und Namensräume (`ui-texts.test.ts`, `text-namespaces.test.ts`, `step-texts.test.ts`, `sketch-texts.test.ts`, `problem-texts.test.ts`).
 
@@ -5865,10 +5870,11 @@ Ein neuer oder geänderter Text macht eine fertige Übersetzung unvollständig: 
 |---|---|
 | `translations/languages.json` | Alle bekannten Sprachen: Kürzel, eigener Name, Kennung für Zahlen und Daten. Programm und Installationsprogramm lesen dieselbe Liste. |
 | `translations/offered.generated.json` | Die wählbaren Sprachen; schreibt nur `npm run check:translations -- --write`. |
-| `translations/<kürzel>/language.json` | `{ "complete": false }`, bis die Übersetzung fertig ist. |
-| `translations/<kürzel>/<bereich>.json` | Die Texte eines Bereichs: `common.json`, `sketch.json`, `steps/<art>.json`, `main/<gruppe>.json` … (`fileOfKey` in `scripts/i18n/source.ts`). |
+| `translations/<kürzel>/language.json` | `{ "complete": false }`, bis die Übersetzung fertig ist. Deutsch und Englisch haben keine: Sie sind immer vollständig. |
+| `translations/notes.json` | Notizen für Übersetzer (60.1). |
+| `translations/<kürzel>/<bereich>.json` | Die Texte eines Bereichs: `common.json`, `sketch.json`, `steps/<art>.json`, `main/<gruppe>.json` … (`fileOfKey` in `scripts/i18n/places.ts`). |
 | `translations/<kürzel>/setup.json` | Die Texte des Installationsprogramms (Schlüssel `setup.*`). |
-| `translations/<kürzel>/library.json` | Namen der mitgelieferten Materialien und Aussehen (`library.*`). |
+| `translations/<kürzel>/library.json` | Namen der mitgelieferten Materialien und Aussehen (`library.*`). Deutsch und Englisch haben diese Namen in `app/src/materials/library.json`. |
 | `docs/uebersetzung/` | Anleitung für Übersetzer und ein Glossar je Sprache. |
 
 Es gibt bewusst eine Datei je Bereich statt einer je Sprache: Mehrere Menschen oder Agenten können gleichzeitig arbeiten, ohne dieselbe Datei anzufassen. Jede Datei trägt ihre Texte unter dem vollen Schlüssel, versteht sich also für sich allein, und `putFiles` legt sie einfach übereinander. `overlay` (`merge.ts`) legt das Ergebnis über Englisch: Ein fehlender, leerer oder falsch geformter Eintrag bleibt Englisch, ein unbekannter wird übergangen.
@@ -5882,7 +5888,7 @@ Es gibt bewusst eine Datei je Bereich statt einer je Sprache: Mehrere Menschen o
 | Befehl | Tut |
 |---|---|
 | `npm run translations:glossary` | Schreibt `docs/uebersetzung/glossar.<kürzel>.md` neu: Deutsch und Englisch aus der Oberfläche, ausgefüllte Spalten bleiben. Die Begriffe stehen in `scripts/i18n/glossary-terms.ts`. |
-| `npm run translations:work -- --lang it --area steps/hole` | Schreibt die offenen Texte eines Bereichs als flache Liste nach `_build/i18n/work/`. |
+| `npm run translations:work -- --lang it --area steps/hole` | Schreibt die offenen Texte eines Bereichs als flache Liste nach `_build/i18n/work/`, mit den Notizen aus `notes.json` als `note`. |
 | `npm run translations:apply -- --lang it <datei>` | Ordnet eine flache Liste `{ "<schlüssel>": "<text>" }` in die Dateien ein, in der Reihenfolge der Quelle. |
 | `npm run check:translations` | Tabelle aller Sprachen; mit `--lang`, `--area` und `--hints` die Einzelheiten. |
 
@@ -6166,7 +6172,7 @@ Ein Fehlerbericht ist ein Text, den das Programm zusammenstellt, der Benutzer vo
 | `app/src/report/scrub.ts`, `known-names.ts` | Entfernt Pfade, Dateinamen, Adressen und Namen aus technischen Texten |
 | `app/src/report/recent-codes.ts` | Merkt sich die letzten Fehlercodes seit dem Start; `ErrorNotice` trägt sie ein |
 | `app/src/report/session.ts`, `ReportDialog.tsx`, `ReportButton.tsx` | Zustand, Fenster und Knopf |
-| `app/src/screens/crash/CrashReport.tsx` | Dasselbe Fenster für die Absturzseite: eigenes Markup, eigenes CSS, englische Texte direkt aus `i18n/en/main/report.ts` |
+| `app/src/screens/crash/CrashReport.tsx` | Dasselbe Fenster für die Absturzseite: eigenes Markup, eigenes CSS, englische Texte direkt aus `translations/en/main/report.json` |
 | `desktop/src/report/` | Systemangaben, Namen des Kontos und des Rechners, Senden, Speichern |
 | `services/report-relay/` | Der Vermittler (Cloudflare Worker) mit einer Anleitung zum Einrichten |
 

@@ -142,7 +142,7 @@ function Ensure-Built {
 
         # ENGINE BUILD (next stage): build the native engine here when its executable is missing or out of date.
 
-        $appInputs = @('app', 'branding\branding.json', 'branding\icons', 'config', 'version.txt', 'vite.config.ts', 'package.json')
+        $appInputs = @('app', 'translations', 'docs\funktionen\funktionen.json', 'branding\branding.json', 'branding\icons', 'config', 'version.txt', 'vite.config.ts', 'package.json')
         $desktopInputs = @('desktop\src', 'app\src\version.ts', 'app\src\branding.ts', 'app\src\platform.ts', 'branding\branding.json',
             'branding\icons\icon-512.png', 'config', 'version.txt', 'vite.desktop.config.ts', 'package.json')
         # The dev server serves the sources itself; the UI bundle is only needed when the window loads it (app://).

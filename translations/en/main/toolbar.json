@@ -1,0 +1,39 @@
+{
+  "main": {
+    "toolbar": {
+      "label": "Toolbar",
+      "tabs": "Tool tabs",
+      "tabBody": "Body",
+      "tabSketch": "Sketch",
+      "groupCreate": "Create",
+      "groupModify": "Modify",
+      "groupConstruct": "Construct",
+      "groupInspect": "Inspect",
+      "groupInsert": "Insert",
+      "moreTools": "{group}: more tools",
+      "moreToolsRunning": "{group}: more tools, “{tool}” is running",
+      "groupSketch": "Sketch tools",
+      "sketch": "Sketch",
+      "revolve": "Revolve",
+      "hole": "Hole",
+      "notYet": "Comes in a later version.",
+      "engineNotReady": "The engine is not ready right now.",
+      "pickPlane": "Create sketch: choose a plane or a flat face",
+      "finishSketch": "Finish sketch",
+      "finishFirst": "Finish the sketch first.",
+      "noProfile": "Extruding needs a finished sketch with at least one closed area, or a body with a flat face.",
+      "commandRunning": "Confirm or cancel the open function first.",
+      "dialogOpen": "A dialog is open. Confirm or close it first.",
+      "changeRunning": "A change is in progress. Try again in a moment.",
+      "dialogNotOpened": "The dialog could not be opened.",
+      "pressPull": "Press/Pull",
+      "pressPullTip": "Press/Pull: move a face along its normal, the neighbouring faces follow",
+      "delete": "Delete",
+      "deleteTip": "Delete: take the chosen object and the steps that made it out of the document",
+      "recompute": "Recompute all",
+      "recomputeTip": "Recompute all: rebuild the whole part from scratch",
+      "parameters": "Change parameters",
+      "parametersTip": "View and change parameters, formulas and comments"
+    }
+  }
+}

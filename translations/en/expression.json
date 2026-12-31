@@ -1,0 +1,101 @@
+{
+  "expression": {
+    "decimalSign": ".",
+    "dimension": {
+      "scalar": "number",
+      "length": "length",
+      "angle": "angle",
+      "area": "area",
+      "volume": "volume",
+      "other": "other quantity",
+      "angleOrScalar": "angle or number",
+      "lengthAngleOrScalar": "length, angle or number"
+    },
+    "error": {
+      "empty": "Please enter a value or a formula.",
+      "tooLong": "The formula is too long. It may have at most {max} characters.",
+      "tooDeep": "The formula is nested too deeply. More than {max} levels of brackets, functions and signs are not possible.",
+      "badCharacter": "The character “{char}” is not allowed in a formula.",
+      "badNumber": "“{text}” is not a valid number. A comma between digits is a decimal comma; separate several values with a semicolon.",
+      "unknownUnit": "The unit “{unit}” is unknown. Lengths: {lengthUnits}. Angles: {angleUnits}.",
+      "unexpectedUnit": "The unit “{unit}” must follow a number directly, for example 10 mm.",
+      "unexpectedToken": "“{token}” does not fit here.",
+      "unexpectedEnd": "The formula is incomplete: a value is missing.",
+      "unclosedParen": "This bracket is never closed.",
+      "unknownName": "“{name}” is neither a parameter nor a dimension.",
+      "unknownFunction": "“{name}” is not a function.",
+      "functionNeedsParen": "The bracket after “{name}” is missing, for example {name}(30°).",
+      "argumentCount": "“{name}” takes exactly one value, found: {found}.",
+      "argumentCountMin": "“{name}” takes at least two values, found: {found}. Separate several values with a semicolon; a comma between digits is a decimal comma.",
+      "tooManyArguments": "“{name}” takes at most {max} values.",
+      "dimensionMismatch": "{left} {op} {right} is not possible.",
+      "argumentKinds": "“{name}” compares only like quantities: {left} and {right} do not go together.",
+      "ifParts": "“if” needs exactly three parts, separated by semicolons: if(condition; value if true; value if not). Found: {found}.",
+      "ifNeedsParen": "The bracket after “if” is missing, for example if(Width >= 200 mm; 2; 1).",
+      "wordNeedsValues": "“{name}” belongs to a condition: A > 1 and B > 2, A > 1 or B > 2, not (A > 1).",
+      "foreignWord": "Write “{word}” instead of “{typed}”. The words of formulas are the same in every language.",
+      "elseWord": "You do not need “{typed}”. Separate the parts with semicolons: if(condition; value if true; value if not).",
+      "chainedComparison": "This is a second comparison. Join the two with “and”, for example A > 1 and A < 3.",
+      "branchKinds": "Both values of “if” must be of the same kind: {left} and {right} do not go together.",
+      "conditionNeeded": "“{part}” is not a condition. Compare two values, for example Width >= 200 mm.",
+      "truthNotNumber": "“{part}” is a comparison, not a value to calculate with. Comparisons belong in the first part of “if”.",
+      "truthResult": "The formula is only a comparison and gives no value. Expected: {expected}. For example if(Width >= 200 mm; 2; 1).",
+      "functionArgumentKind": "“{name}” expects: {expected}. Found: {found}.",
+      "sqrtDimension": "The square root exists only for numbers and quantities with an even power, for example an area. Found: {found}.",
+      "exponentNotScalar": "The exponent must be a number. Found: {found}.",
+      "exponentNotInteger": "A length or an angle can only be raised to a whole-number power.",
+      "dimensionTooHigh": "The power is too high: length and angle occur at most to the power of {max}.",
+      "domain": "“{name}” is not defined for this value.",
+      "divisionByZero": "Division by 0 is not possible.",
+      "notFinite": "The result is too large to calculate with.",
+      "resultKind": "Expected: {expected}. The formula gives: {found}.",
+      "tooLarge": "The result is too large. Lengths up to {maxLength} and angles up to {maxAngle} are possible.",
+      "notPositive": "The result must be greater than 0.",
+      "zero": "The result must not be 0.",
+      "countNotWhole": "A count must be a whole number, the formula gives {value}. Use round(…), floor(…) or ceil(…) to say how to round.",
+      "countTooSmall": "The formula gives {value}. At least {min} is needed here.",
+      "countTooLarge": "The formula gives {value}. At most {max} is possible here.",
+      "countLimit": "{value} does not fit into this sketch: it would have too many elements.",
+      "countInUse": "With {value} something that is still needed would go: a dimension another formula uses, or a side that is part of a pattern, a mirror image or an offset.",
+      "outOfRange": "The result must be between {min} and {max}.",
+      "cycle": "Circular reference: {cycle}. A value must not depend on itself.",
+      "dependencyFailed": "“{name}” has an error itself, so this value cannot be calculated."
+    },
+    "binding": {
+      "where": {
+        "parameter": "the parameter “{name}”",
+        "dimension": "the dimension {name} in {sketch}",
+        "field": "the field “{field}” of {feature}"
+      },
+      "subject": {
+        "parameter": "The parameter “{name}”",
+        "dimension": "The dimension {name} in {sketch}",
+        "field": "The field “{field}” of {feature}"
+      },
+      "fieldName": {
+        "distance": "Distance",
+        "patternSpacing1": "Spacing 1 of the pattern",
+        "patternSpacing2": "Spacing 2 of the pattern",
+        "patternDirection1": "Direction 1 of the pattern",
+        "patternDirection2": "Direction 2 of the pattern",
+        "patternAngle": "Angle of the pattern",
+        "count1": "Count",
+        "count2": "Count 2",
+        "patternCount1": "Count 1 of the pattern",
+        "patternCount2": "Count 2 of the pattern",
+        "polygonSides": "Sides of the polygon"
+      },
+      "invalid": "The formula “{formula}” of {where} could then no longer be calculated or would give a value that is not allowed. {reason}",
+      "invalidMore": "More formulas are affected: {count}.",
+      "inUse": "{what} is still in use, by {users}. Change or remove those formulas first.",
+      "document": {
+        "patternNoCopy": "With this value no copy of “{step}” would be left: every place but the original's is left out. Use a larger value or copy left-out places of the pattern again.",
+        "step": "With this value the step “{step}” would no longer be valid. Open the step to see what does not fit.",
+        "model": "With this value the model would no longer be valid.",
+        "more": "More steps are affected: {count}."
+      },
+      "recalculatedOne": "Recalculated on opening: one value now follows its formula.",
+      "recalculatedMany": "Recalculated on opening: {count} values now follow their formulas."
+    }
+  }
+}

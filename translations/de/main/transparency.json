@@ -1,0 +1,20 @@
+{
+  "main": {
+    "transparency": {
+      "entry": "Durchsichtigkeit",
+      "mixed": "gemischt",
+      "menuLabel": "Menü für {name}",
+      "submenuLabel": "Durchsichtigkeit von {name}",
+      "slider": "Durchsichtigkeit",
+      "valueText": "{value} Prozent",
+      "quickLabel": "Schnellstufen",
+      "quickStep": "Durchsichtigkeit {value} Prozent",
+      "targetBodies": "{count} Körper",
+      "targetComponent": "{name} · an allen Stellen",
+      "noteRest": "Esc stellt den alten Wert wieder her. Übernommen wird beim Schließen des Menüs.",
+      "notePending": "Vorschau: noch nichts übernommen. Beim Schließen des Menüs gilt der Wert, Esc verwirft ihn.",
+      "noteMixed": "Ein Wert für alle {count} Körper. Jetzt: {list}.",
+      "noteComponent": "Gilt für alle Körper in {name}, an allen Stellen, an denen es eingesetzt ist."
+    }
+  }
+}

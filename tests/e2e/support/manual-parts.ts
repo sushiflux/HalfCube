@@ -9,11 +9,11 @@
 //   Part C "Platte mit kleinem Zapfen": like B with a circle of 6 mm (for the figure of the display accuracy only).
 import type { Page } from "@playwright/test";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
-import { en } from "../../../app/src/i18n/en.ts";
 import { document as sampleDocument, faceDisc, faceSketchDocument, mmQ, rectangle } from "../../fixtures/engine/cases.ts";
 import { expect } from "./fixtures.ts";
 import { cameraSettled, clientAt, clientNow, clickAt, committedBodies, readSketch, sketchSettled, topOf } from "./faces.ts";
 import type { AppHooks, Lang } from "./manual-shots.ts";
+import { programTexts } from "./program-texts.ts";
 
 const hooks = "__halfcube";
 type Win = { [hooks]: AppHooks };
@@ -128,11 +128,11 @@ export const sketchNow = readSketch;
 
 /**
  * A document of the fixtures (German names: Teil, Körper1, Skizze1, Extrusion1) with its component, body and step names put into the
- * language of the window; the English words are the program's own (model.names in app/src/i18n/en.ts). German stays as it is.
+ * language of the window; the English words are the program's own (model.names in translations/en/model.json). German stays as it is.
  */
 export function localizeNames(doc: HalfCubeDocument, lang: Lang): HalfCubeDocument {
   if (lang === "de") return doc;
-  const names = en.model.names;
+  const names = programTexts.en.model.names;
   const number = (template: string, n: string): string => template.replace("{n}", n);
   const rename = (name: string): string => {
     if (name === "Teil") return names.root;

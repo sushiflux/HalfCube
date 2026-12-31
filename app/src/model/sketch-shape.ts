@@ -18,7 +18,7 @@ import type { Normalizer } from "./sketch-normalize.ts";
 import type { RemovalHooks } from "./sketch-removal.ts";
 
 /**
- * The refusals the interface words itself in the user's language (sketch.reject.invalidCode.<code>, de/sketch/invalid.ts and en/sketch/invalid.ts),
+ * The refusals the interface words itself in the user's language (sketch.reject.invalidCode.<code>, translations/<language>/sketch.json),
  * each with the names of the numbers its text carries ({name} in the text; whole numbers only: a length would need the document unit and the
  * decimal separator of the language, so the sentences of lengths name no number). The sentence says what is wrong with what the user did and what to do;
  * what the user was making (a line, an ellipse, a mirror) is the title of the dialog, so the sentences do not repeat it. A refusal without a

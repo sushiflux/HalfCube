@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "torus": {
+      "title": "Torus",
+      "toolLabel": "Torus",
+      "toolTip": "Torus: ein Ring, dessen Mitte auf einer Ebene oder ebenen Fläche liegt",
+      "dialogLabel": "Torus",
+      "close": "Fenster „Torus“ schließen",
+      "stepName": "Torus{n}"
+    }
+  }
+}

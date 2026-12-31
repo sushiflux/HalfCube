@@ -1,0 +1,8 @@
+{
+  "main": {
+    "sketch": {
+      "autoFinishedOne": "Sketch finished. One constraint added automatically.",
+      "autoFinishedMany": "Sketch finished. {count} constraints added automatically."
+    }
+  }
+}

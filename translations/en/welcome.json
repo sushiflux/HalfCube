@@ -1,0 +1,23 @@
+{
+  "welcome": {
+    "dialogLabel": "Welcome",
+    "firstStart": "First start",
+    "stepIntro": "This is {product}",
+    "stepStart": "Let’s go",
+    "earlyTitle": "Early access.",
+    "earlyText": "{product} grows with every version. If something is missing or breaks, click the “i” at the top and then “Report a bug”.",
+    "startTitle": "How do you want to start?",
+    "newProject": "New project",
+    "newProjectHint": "Start with a sketch on a plane",
+    "openProject": "Open or import",
+    "openProjectHint": "A project (.hcube) or a file from another program",
+    "tour": "Short tour",
+    "tourHint": "Six steps through the interface",
+    "dontShowAgain": "Don’t show this at the next start",
+    "stepFeatures": "What this version can do",
+    "featuresTitle": "Already in here",
+    "featuresLead": "Click an area to see more.",
+    "featuresTotal": "{entries} in {count} areas",
+    "allFeatures": "Show all features"
+  }
+}

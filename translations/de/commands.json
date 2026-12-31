@@ -1,0 +1,595 @@
+{
+  "commands": {
+    "analysis": {
+      "add": "Analyse hinzufügen",
+      "delete": "Analyse löschen",
+      "rename": "Analyse umbenennen",
+      "setSettings": "Einstellungen einer Analyse ändern",
+      "setTarget": "Ziel einer Analyse ändern",
+      "setVisible": "Analyse ein- oder ausblenden"
+    },
+    "body": {
+      "rename": "Körper umbenennen",
+      "setTransparency": "Durchsichtigkeit eines Körpers ändern",
+      "setVisible": "Körper ein- oder ausblenden",
+      "setAppearance": "Erscheinungsbild von Körpern oder Flächen festlegen",
+      "setSurface": "Oberfläche mit Muster festlegen",
+      "setGlow": "Teil leuchten lassen",
+      "setMaterial": "Material eines Körpers festlegen",
+      "delete": "Körper löschen"
+    },
+    "document": {
+      "new": "Neues Dokument",
+      "open": "Dokument öffnen",
+      "save": "Dokument speichern",
+      "saveAs": "Dokument speichern unter",
+      "setUnits": "Einheit des Dokuments ändern",
+      "setMassUnit": "Masseneinheit ändern"
+    },
+    "edit": {
+      "redo": "Wiederholen",
+      "undo": "Rückgängig"
+    },
+    "extrude": {
+      "create": "Extrudieren",
+      "edit": "Extrusion bearbeiten"
+    },
+    "origin": {
+      "setHidden": "Ursprung ein- oder ausblenden"
+    },
+    "parameter": {
+      "add": "Parameter hinzufügen",
+      "remove": "Parameter entfernen",
+      "rename": "Parameter umbenennen",
+      "set": "Parameter ändern",
+      "comment": "Kommentar eines Parameters ändern",
+      "favorite": "Parameter als Favorit markieren",
+      "setModelValue": "Wert eines Schritts ändern"
+    },
+    "sketch": {
+      "arc": {
+        "add": "Bogen zeichnen"
+      },
+      "centerline": {
+        "add": "Mittellinie zeichnen"
+      },
+      "circle": {
+        "add": "Kreis zeichnen"
+      },
+      "circle2p": {
+        "add": "Kreis über 2 Punkte zeichnen"
+      },
+      "circle3p": {
+        "add": "Kreis über 3 Punkte zeichnen"
+      },
+      "circleTan": {
+        "add": "Kreis an Tangenten zeichnen"
+      },
+      "conic": {
+        "add": "Kegelschnitt zeichnen"
+      },
+      "constraint": {
+        "add": "Abhängigkeit hinzufügen"
+      },
+      "create": "Neue Skizze",
+      "dimension": {
+        "add": "Maß hinzufügen",
+        "set": "Maß ändern"
+      },
+      "edit": "Skizze bearbeiten",
+      "element": {
+        "linetype": "Linienart ändern"
+      },
+      "ellipse": {
+        "add": "Ellipse zeichnen"
+      },
+      "finish": "Skizze beenden",
+      "line": {
+        "add": "Linie zeichnen"
+      },
+      "lineMidpoint": {
+        "add": "Linie von der Mitte zeichnen"
+      },
+      "point": {
+        "add": "Punkt setzen"
+      },
+      "polygon": {
+        "add": "Polygon zeichnen"
+      },
+      "rectangle": {
+        "add": "Rechteck zeichnen"
+      },
+      "rectangle3p": {
+        "add": "Rechteck über 3 Punkte zeichnen"
+      },
+      "rectangleCenter": {
+        "add": "Rechteck von der Mitte zeichnen"
+      },
+      "remove": "Elemente der Skizze löschen",
+      "setPlane": "Ebene einer Skizze ändern",
+      "setVisible": "Skizze ein- oder ausblenden",
+      "slot": {
+        "add": "Langloch zeichnen"
+      },
+      "spline": {
+        "add": "Spline zeichnen"
+      },
+      "text": {
+        "add": "Text einfügen"
+      },
+      "autoConstrain": "Skizze: Abhängigkeiten automatisch setzen",
+      "fillet": {
+        "modify": "Skizze: Ecke abrunden"
+      },
+      "chamfer": {
+        "modify": "Skizze: Ecke fasen"
+      },
+      "blend": {
+        "modify": "Skizze: Verschmelzkurve zwischen zwei Enden"
+      },
+      "trim": {
+        "modify": "Skizze: Kurve stutzen"
+      },
+      "extend": {
+        "modify": "Skizze: Kurve dehnen"
+      },
+      "break": {
+        "modify": "Skizze: Kurve unterbrechen"
+      },
+      "curveCuts": "Skizze: Schnitte einer Kurve",
+      "offset": {
+        "modify": "Skizze: Kurve oder Kette versetzen"
+      },
+      "patternEdit": {
+        "modify": "Anordnung bearbeiten"
+      },
+      "splineClose": {
+        "modify": "Spline schließen oder öffnen"
+      },
+      "move": {
+        "modify": "Skizze: Auswahl verschieben und drehen"
+      },
+      "copy": {
+        "modify": "Skizze: Auswahl kopieren"
+      },
+      "scale": {
+        "modify": "Skizze: Auswahl skalieren"
+      },
+      "project": "Projizieren",
+      "intersect": "Schnittmenge",
+      "projection": {
+        "unlink": "Verknüpfung lösen",
+        "remove": "Projektion entfernen"
+      }
+    },
+    "timeline": {
+      "delete": "Schritt löschen",
+      "group": "Schritte gruppieren",
+      "move": "Schritt verschieben",
+      "rename": "Schritt umbenennen",
+      "renameGroup": "Gruppe umbenennen",
+      "rollTo": "Zeitleiste zurückrollen",
+      "setSuppressed": "Schritt unterdrücken oder aktivieren",
+      "ungroup": "Gruppierung aufheben"
+    },
+    "view": {
+      "add": "Ansicht hinzufügen",
+      "assignKey": "Taste einer Ansicht ändern",
+      "clearStart": "Startansicht aufheben",
+      "delete": "Ansicht löschen",
+      "recall": "Ansicht einer Taste aufrufen",
+      "recallById": "Gespeicherte Ansicht aufrufen",
+      "rename": "Ansicht umbenennen",
+      "save": "Ansicht auf einer Taste speichern",
+      "setStart": "Als Startansicht festlegen",
+      "update": "Ansicht aktualisieren",
+      "isolate": "Körper, Skizze, Komponente oder Auswahlsatz isolieren",
+      "endIsolation": "Isolierung beenden"
+    },
+    "align": {
+      "create": "Körper ausrichten",
+      "edit": "Ausrichten bearbeiten"
+    },
+    "animation": {
+      "create": "Animation anlegen",
+      "rename": "Animation umbenennen",
+      "duplicate": "Animation verdoppeln",
+      "delete": "Animation löschen",
+      "setStartView": "Anfang der Ansicht neu setzen",
+      "addMoves": "Bewegung hinzufügen",
+      "editMoves": "Mehrere Bewegungen auf einmal ändern",
+      "changeMove": "Bewegung ändern",
+      "deleteMove": "Bewegung löschen",
+      "retargetMove": "Anderes Ziel für eine Bewegung wählen"
+    },
+    "appearance": {
+      "open": "Dialog Erscheinungsbild öffnen",
+      "delete": "Erscheinungsbild aus dem Projekt entfernen"
+    },
+    "brokenReferences": {
+      "open": "Defekte Bezüge anzeigen"
+    },
+    "chamfer": {
+      "create": "Fase",
+      "edit": "Fase bearbeiten"
+    },
+    "clipboard": {
+      "copy": "Körper oder Skizzenelemente kopieren",
+      "paste": "Kopie am Zeiger einfügen"
+    },
+    "coil": {
+      "create": "Spirale erstellen",
+      "edit": "Spirale bearbeiten"
+    },
+    "combine": {
+      "create": "Kombinieren",
+      "edit": "Kombinieren bearbeiten"
+    },
+    "component": {
+      "activate": "Komponente aktivieren",
+      "create": "Neue Komponente",
+      "delete": "Komponente löschen",
+      "dissolve": "Komponente auflösen",
+      "fromGroup": "Gruppe in eine Komponente umwandeln",
+      "moveBodies": "Körper in eine Komponente verschieben",
+      "rename": "Komponente umbenennen",
+      "setColor": "Farbe einer Komponente ändern",
+      "setParent": "Komponente in eine andere einordnen",
+      "setVisible": "Komponente ein- oder ausblenden"
+    },
+    "construction": {
+      "setVisible": "Konstruktion ein- oder ausblenden"
+    },
+    "constructionPlane": {
+      "create": "Konstruktionsebene anlegen",
+      "edit": "Konstruktionsebene bearbeiten"
+    },
+    "constructionAxis": {
+      "create": "Konstruktionsachse anlegen",
+      "edit": "Konstruktionsachse bearbeiten"
+    },
+    "constructionPoint": {
+      "create": "Konstruktionspunkt anlegen",
+      "edit": "Konstruktionspunkt bearbeiten"
+    },
+    "coordinateSystem": {
+      "create": "Koordinatensystem anlegen",
+      "edit": "Koordinatensystem bearbeiten"
+    },
+    "curve3d": {
+      "create": "3D-Kurve anlegen",
+      "edit": "3D-Kurve bearbeiten"
+    },
+    "draft": {
+      "create": "Formschräge",
+      "edit": "Formschräge bearbeiten"
+    },
+    "drawing": {
+      "create": "Zeichnung anlegen",
+      "rename": "Zeichnung umbenennen",
+      "delete": "Zeichnung löschen",
+      "setWay": "Art der Bemaßung ändern",
+      "setPaper": "Papierformat ändern",
+      "setScale": "Maßstab der Zeichnung ändern",
+      "setSight": "Sichtkanten festlegen",
+      "setGrain": "Laufrichtung des Dekors festlegen",
+      "setTitle": "Schriftfeld und Hinweise ändern",
+      "setLogo": "Logo im Schriftfeld ändern",
+      "setProjection": "Projektionsmethode festlegen",
+      "view": {
+        "add": "Ansicht hinzufügen",
+        "remove": "Ansicht entfernen",
+        "move": "Ansicht verschieben",
+        "set": "Ansicht einstellen",
+        "section": "Schnitt anlegen",
+        "editSection": "Schnittlinie ändern",
+        "detail": "Einzelheit anlegen",
+        "editDetail": "Einzelheit ändern",
+        "shorten": "Ansicht kürzen",
+        "addAuxiliary": "Hilfsansicht anlegen",
+        "setHalf": "Halbschnitt einstellen",
+        "addBrokenOut": "Ausbruch anlegen",
+        "editBrokenOut": "Ausbruch ändern",
+        "removeBrokenOut": "Ausbruch entfernen",
+        "addExploded": "Explosionsansicht anlegen",
+        "setExplode": "Explosionsansicht einstellen",
+        "setBreaks": "Brüche der Ansicht festlegen"
+      },
+      "whole": "Nicht schneiden",
+      "sheet": {
+        "add": "Blatt hinzufügen",
+        "remove": "Blatt entfernen",
+        "rename": "Blatt umbenennen",
+        "move": "Blatt verschieben",
+        "addExploded": "Blatt mit Explosionsansicht anlegen"
+      },
+      "parts": {
+        "make": "Stückliste anlegen",
+        "accept": "Änderungen der Stückliste annehmen",
+        "edit": "Zeile der Stückliste ändern"
+      },
+      "balloon": {
+        "add": "Fehlende Nummern setzen",
+        "move": "Nummer verschieben",
+        "delete": "Nummer löschen"
+      },
+      "callout": {
+        "add": "Notiz hinzufügen",
+        "edit": "Notiz ändern",
+        "delete": "Notiz löschen"
+      },
+      "symbol": {
+        "add": "Zeichen hinzufügen",
+        "set": "Zeichen ändern",
+        "confirm": "Zeichen bestätigen",
+        "delete": "Zeichen löschen"
+      },
+      "centre": {
+        "add": "Mittellinie hinzufügen",
+        "delete": "Mittellinie löschen"
+      },
+      "shape": {
+        "add": "Form zeichnen",
+        "set": "Form ändern",
+        "delete": "Form löschen"
+      },
+      "sketch": {
+        "create": "Skizze auf dem Blatt beginnen",
+        "edit": "Skizze auf dem Blatt bearbeiten",
+        "set": "Linien der Skizze ändern",
+        "delete": "Skizze auf dem Blatt löschen"
+      },
+      "picture": {
+        "add": "Bild auf das Blatt setzen",
+        "set": "Bild ändern",
+        "delete": "Bild löschen"
+      },
+      "revision": {
+        "add": "Änderung eintragen",
+        "set": "Eintrag der Änderungstabelle ändern",
+        "delete": "Eintrag der Änderungstabelle löschen"
+      },
+      "revisionMark": {
+        "add": "Änderungsmarke setzen",
+        "set": "Änderungsmarke ändern",
+        "delete": "Änderungsmarke löschen"
+      },
+      "holeTable": {
+        "add": "Lochtabelle hinzufügen",
+        "move": "Lochtabelle verschieben",
+        "confirm": "Geänderte Bohrungen annehmen",
+        "removeRow": "Bohrung aus der Lochtabelle nehmen",
+        "delete": "Lochtabelle löschen"
+      },
+      "dimension": {
+        "add": "Maß hinzufügen",
+        "move": "Maß verschieben",
+        "set": "Maß beschriften",
+        "delete": "Maß löschen",
+        "reattach": "Bezug eines Maßes neu wählen",
+        "confirm": "Geänderte Maße annehmen",
+        "renew": "Automatische Maße neu erzeugen",
+        "angle": "Winkel messen",
+        "thickness": "Dicke messen",
+        "setTolerance": "Toleranz eines Maßes ändern",
+        "copyTolerance": "Toleranz übertragen",
+        "addChain": "Kettenmaße hinzufügen",
+        "addBaseline": "Bezugsmaße hinzufügen",
+        "addChamfer": "Fase bemaßen",
+        "addOrdinate": "Koordinatenmaße hinzufügen"
+      }
+    },
+    "emboss": {
+      "create": "Prägen",
+      "edit": "Prägung bearbeiten"
+    },
+    "explode": {
+      "setOffsets": "Teile in der Explosion weiterziehen",
+      "reset": "Von Hand Gezogenes in der Explosion zurücksetzen"
+    },
+    "export": {
+      "open": "Exportieren-Dialog öffnen",
+      "run": "Exportieren (ohne Dialog)"
+    },
+    "fillet": {
+      "create": "Abrunden",
+      "edit": "Abrunden bearbeiten"
+    },
+    "film": {
+      "start": "Film rendern",
+      "pause": "Film anhalten",
+      "resume": "Film weiterrechnen"
+    },
+    "hole": {
+      "create": "Bohrung erstellen",
+      "edit": "Bohrung bearbeiten"
+    },
+    "import": {
+      "open": "Importieren-Dialog öffnen"
+    },
+    "joint": {
+      "create": "Zwei Teile verbinden",
+      "rename": "Verbindung umbenennen",
+      "delete": "Verbindung löschen",
+      "move": "Verbindung bewegen",
+      "toRest": "Verbindung in die Ruhelage",
+      "setLimits": "Grenzen einer Verbindung festlegen",
+      "setSuppressed": "Verbindung unterdrücken oder einschalten",
+      "setVisible": "Zeichen einer Verbindung zeigen oder ausblenden",
+      "link": "Verbindungen verknüpfen"
+    },
+    "lamp": {
+      "create": "Leuchte anbringen",
+      "set": "Leuchte einstellen",
+      "rename": "Leuchte umbenennen",
+      "delete": "Leuchte löschen",
+      "setTarget": "Leuchte ausrichten",
+      "setSeat": "Leuchte versetzen"
+    },
+    "light": {
+      "set": "Licht einstellen"
+    },
+    "lightGroup": {
+      "create": "Lichtgruppe anlegen",
+      "rename": "Lichtgruppe umbenennen",
+      "delete": "Lichtgruppe auflösen",
+      "add": "Zur Lichtgruppe hinzufügen",
+      "remove": "Aus der Lichtgruppe nehmen",
+      "set": "Lichtgruppe einstellen",
+      "setColor": "Allen in der Lichtgruppe diese Farbe geben",
+      "setGradient": "Farbverlauf der Lichtgruppe einstellen"
+    },
+    "linkedPart": {
+      "insert": "Teil aus Datei einsetzen",
+      "takeOver": "Neuen Stand holen",
+      "look": "Nach neuen Ständen sehen",
+      "openFile": "Datei des Teils öffnen",
+      "detach": "Teil von der Datei trennen"
+    },
+    "loft": {
+      "create": "Erhebung",
+      "edit": "Erhebung bearbeiten"
+    },
+    "material": {
+      "open": "Dialog Physisches Material öffnen"
+    },
+    "meshImport": {
+      "create": "Netz einfügen",
+      "edit": "Netz bearbeiten"
+    },
+    "mirror": {
+      "create": "Spiegeln",
+      "edit": "Spiegeln bearbeiten"
+    },
+    "move": {
+      "create": "Körper verschieben oder kopieren",
+      "edit": "Verschieben bearbeiten"
+    },
+    "occurrence": {
+      "insert": "Gleiches Teil noch einmal einsetzen",
+      "copy": "Unabhängige Kopie eines Teils",
+      "makeIndependent": "Teil unabhängig machen",
+      "move": "Teil bewegen",
+      "place": "Teile verschieben und drehen",
+      "setFixed": "Teil festhalten oder lösen",
+      "setVisible": "Eingesetztes Teil ein- oder ausblenden",
+      "rename": "Eingesetztes Teil umbenennen",
+      "delete": "Eingesetztes Teil löschen",
+      "putBack": "Teil mit der Umgebung verbinden",
+      "together": "Zusammen gebaute Teile gemeinsam beweglich machen"
+    },
+    "offsetFace": {
+      "create": "Fläche versetzen",
+      "edit": "Fläche versetzen bearbeiten"
+    },
+    "parameters": {
+      "open": "Parameterdialog öffnen",
+      "exportCsv": "Parameter als CSV-Datei exportieren",
+      "importCsv": "Parameter aus einer CSV-Datei importieren",
+      "apply": "Mehrere Werte zusammen setzen"
+    },
+    "pattern": {
+      "create": "Muster",
+      "edit": "Muster bearbeiten"
+    },
+    "pipe": {
+      "create": "Leitung erstellen",
+      "edit": "Leitung bearbeiten"
+    },
+    "box": {
+      "create": "Quader erstellen",
+      "edit": "Quader bearbeiten"
+    },
+    "cylinder": {
+      "create": "Zylinder erstellen",
+      "edit": "Zylinder bearbeiten"
+    },
+    "sphere": {
+      "create": "Kugel erstellen",
+      "edit": "Kugel bearbeiten"
+    },
+    "torus": {
+      "create": "Torus erstellen",
+      "edit": "Torus bearbeiten"
+    },
+    "print": {
+      "open": "3D drucken: Körper und Qualität wählen",
+      "run": "3D drucken (ohne Dialog)"
+    },
+    "remove": {
+      "create": "Entfernen",
+      "edit": "Entfernen bearbeiten"
+    },
+    "model": {
+      "recomputeAll": "Alle berechnen"
+    },
+    "render": {
+      "start": "Bild rendern",
+      "cancel": "Rendern abbrechen",
+      "setLight": "Licht für Bilder ändern",
+      "loadLight": "Eigenes Licht laden",
+      "removeLight": "Eigenes Licht entfernen",
+      "setGround": "Untergrund für Bilder ändern",
+      "setCamera": "Format und Objektiv ändern",
+      "image": {
+        "list": "Gerenderte Bilder auflisten",
+        "delete": "Gerendertes Bild löschen"
+      }
+    },
+    "replaceFace": {
+      "create": "Fläche ersetzen",
+      "edit": "Fläche ersetzen bearbeiten"
+    },
+    "revolve": {
+      "create": "Drehen",
+      "edit": "Drehung bearbeiten"
+    },
+    "scale": {
+      "create": "Skalieren",
+      "edit": "Skalieren bearbeiten"
+    },
+    "selectionSet": {
+      "create": "Auswahlsatz anlegen",
+      "rename": "Auswahlsatz umbenennen",
+      "replace": "Inhalt eines Auswahlsatzes ersetzen",
+      "delete": "Auswahlsatz löschen",
+      "select": "Auswahlsatz wählen"
+    },
+    "shell": {
+      "create": "Schale",
+      "edit": "Schale bearbeiten"
+    },
+    "splitBody": {
+      "create": "Körper teilen",
+      "edit": "Körper teilen bearbeiten"
+    },
+    "splitFace": {
+      "create": "Fläche teilen",
+      "edit": "Fläche teilen bearbeiten"
+    },
+    "splitSilhouette": {
+      "create": "Silhouette teilen",
+      "edit": "Silhouette teilen bearbeiten"
+    },
+    "sweep": {
+      "create": "Entlang Pfad",
+      "edit": "Sweep bearbeiten"
+    },
+    "thicken": {
+      "create": "Verdicken",
+      "edit": "Verdicken bearbeiten"
+    },
+    "thread": {
+      "create": "Gewinde erstellen",
+      "edit": "Gewinde bearbeiten"
+    },
+    "rib": {
+      "create": "Rippe erstellen",
+      "edit": "Rippe bearbeiten"
+    },
+    "web": {
+      "create": "Steg erstellen",
+      "edit": "Steg bearbeiten"
+    }
+  }
+}

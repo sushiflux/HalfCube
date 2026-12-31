@@ -1,0 +1,13 @@
+{
+  "main": {
+    "title": {
+      "untitled": "Untitled",
+      "undo": "Undo",
+      "redo": "Redo",
+      "undoAtSketchStart": "Finish the sketch to undo further.",
+      "undoInCommand": "Confirm the running function with OK or cancel it with Esc first.",
+      "settings": "Settings",
+      "about": "About {product}"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "main": {
+    "status": {
+      "ready": "Bereit",
+      "selection": "Auswahl: {name}",
+      "noSelection": "Nichts gewählt",
+      "view": "Ansicht: {name}",
+      "viewOf": "Ansicht: {name} ({n} von {m})",
+      "viewCoupled": "{text} · gekoppelt",
+      "unit": "Einheit {unit}",
+      "problemsOne": "1 Problem in der Zeitleiste",
+      "problems": "{count} Probleme in der Zeitleiste",
+      "problemsTitle": "Probleme in der Zeitleiste",
+      "earlyAccess": "Frühphase",
+      "earlyAccessOpen": "Frühphase: Über {product} öffnen",
+      "sandboxWeak": "Weniger Schutz",
+      "sandboxWeakOpen": "Der Geometriekern läuft mit weniger Schutz als vorgesehen: Über {product} öffnen",
+      "sketchOpen": "{name} wird bearbeitet",
+      "stepOpen": "{name} wird bearbeitet"
+    }
+  }
+}

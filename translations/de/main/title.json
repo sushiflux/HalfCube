@@ -1,0 +1,13 @@
+{
+  "main": {
+    "title": {
+      "untitled": "Unbenannt",
+      "undo": "Rückgängig",
+      "redo": "Wiederholen",
+      "undoAtSketchStart": "Skizze beenden, um weiter rückgängig zu machen.",
+      "undoInCommand": "Erst die laufende Funktion mit OK bestätigen oder mit Esc abbrechen.",
+      "settings": "Einstellungen",
+      "about": "Über {product}"
+    }
+  }
+}

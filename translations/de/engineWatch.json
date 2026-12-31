@@ -1,0 +1,44 @@
+{
+  "engineWatch": {
+    "busy": {
+      "model": "Das Modell wird berechnet … {s} s",
+      "modelHint": "Abbrechen nimmt die letzte Änderung zurück.",
+      "open": "{name} wird berechnet … {s} s",
+      "openHint": "Abbrechen schließt das Dokument wieder; die Datei bleibt unverändert.",
+      "restoreHint": "Abbrechen hält die Berechnung an; das wiederhergestellte Dokument bleibt offen.",
+      "restoredHint": "Abbrechen hält die Berechnung an. Das Dokument bleibt, wie es ist, und wird nicht neu berechnet.",
+      "sketch": "Die Skizze wird gelöst … {s} s",
+      "sketchHint": "Abbrechen verwirft die letzte Änderung an der Skizze.",
+      "other": "Die Engine rechnet … {s} s",
+      "progressSteps": "Schritt {n} von {total}",
+      "progressBodies": "Körper {n} von {total}",
+      "progressPairs": "Körperpaar {n} von {total}",
+      "cancel": "Abbrechen",
+      "cancelling": "Wird abgebrochen …",
+      "cancellingTooltip": "Der Abbruch läuft schon.",
+      "restarted": "Die Berechnung ließ sich nicht sofort anhalten; die Engine wurde neu gestartet."
+    },
+    "refused": {
+      "fileHeadline": "{name} wurde nicht geöffnet: Die Berechnung wird nicht fertig",
+      "fileText": "Die Engine ist an diesem Dokument zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. Damit das nicht immer wieder passiert, öffnet {product} genau diesen Stand in dieser Sitzung nicht mehr. Unverändert: Die Datei auf dem Datenträger und das bisher offene Dokument. Abhilfe: Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, klicke auf „Fehler melden“.",
+      "fileTextClosed": "Die Engine ist an diesem Dokument zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. Damit das nicht immer wieder passiert, berechnet {product} genau diesen Stand in dieser Sitzung nicht mehr; das Dokument wurde wieder geschlossen. Unverändert: Die Datei auf dem Datenträger. Abhilfe: Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, klicke auf „Fehler melden“.",
+      "fileHeadlineKept": "{name} wird nicht berechnet: Die Berechnung wird nicht fertig",
+      "fileTextKept": "Die Engine ist an diesem Dokument zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. Damit das nicht immer wieder passiert, berechnet {product} genau diesen Stand in dieser Sitzung nicht mehr. Das wiederhergestellte Dokument bleibt offen, damit nichts verloren geht, zeigt aber keine Körper; sichere es mit „Speichern unter…“. Abhilfe: Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), teile sie in mehrere Skizzen auf. Ist es eine gewöhnliche Datei, klicke auf „Fehler melden“.",
+      "changeHeadline": "Änderung nicht berechnet: Die Berechnung wird nicht fertig",
+      "changeText": "Die Engine ist an diesem Stand des Dokuments zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. {product} berechnet genau diesen Stand in dieser Sitzung nicht mehr. Unverändert: dein Dokument mit allen Schritten davor; gespeichert wurde nichts. Abhilfe: Mache die letzte Änderung rückgängig (Strg+Z) oder ändere sie; jeder andere Stand wird wieder berechnet.",
+      "sketchText": "Die Engine ist an diesem Stand der Skizze zweimal hängen geblieben oder abgestürzt ({what}) und wurde jedes Mal neu gestartet. {product} berechnet genau diesen Stand in dieser Sitzung nicht mehr. Die Änderung wurde nicht übernommen, die Skizze ist unverändert; gespeichert wurde nichts. Abhilfe: Versuche die Änderung anders, zum Beispiel mit anderen Werten. Hat die Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), verteile sie auf mehrere Skizzen.",
+      "whatModel": "beim Berechnen des Modells",
+      "whatSketch": "beim Lösen der Skizze „{sketch}“",
+      "whatSketchUnnamed": "beim Lösen der Skizze"
+    },
+    "unreadable": {
+      "headline": "Modell nicht angezeigt: Die Engine konnte das Dokument nicht lesen",
+      "text": "Es wurde nicht berechnet, die 3D-Ansicht zeigt noch den Stand davor. Unverändert: dein Dokument mit allen Schritten; es wurde nichts gespeichert. Abhilfe: Mache die letzte Änderung rückgängig (Strg+Z) und melde den Fehler."
+    },
+    "tooLarge": {
+      "headline": "Modell nicht angezeigt: Es ist zu groß",
+      "answerText": "Die Engine hat das Modell berechnet, aber die Liste seiner Flächen, Kanten und Ecken ist mit {actual} zu groß für die Anzeige; erlaubt sind {allowed}. Die 3D-Ansicht zeigt deshalb noch den Stand davor. Unverändert: dein Dokument mit allen Schritten; gespeichert wurde nichts. Abhilfe: Mache die letzte Änderung rückgängig (Strg+Z) oder verringere die Zahl der Flächen, zum Beispiel mit weniger Kopien in einem Muster oder weniger Körpern.",
+      "requestText": "Das Dokument ist mit {actual} zu groß für die Engine; erlaubt sind {allowed}. Es wurde nicht berechnet, die 3D-Ansicht zeigt noch den Stand davor. Unverändert: dein Dokument mit allen Schritten; gespeichert wurde nichts. Abhilfe: Mache die letzte Änderung rückgängig (Strg+Z) oder teile das Dokument auf mehrere Dateien auf."
+    }
+  }
+}

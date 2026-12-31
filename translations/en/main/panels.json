@@ -1,0 +1,31 @@
+{
+  "main": {
+    "panels": {
+      "palette": "Sketch palette",
+      "handle": "{name}: move or dock",
+      "handleHint": "Drag to move the panel, also out of the program window into a window of its own; double-click to dock or undock it. Enter or the menu key opens “Dock at …”.",
+      "pin": "Dock {name}",
+      "pinHint": "Dock at its last place (a double-click on the header does the same)",
+      "menuLabel": "Dock {name} at …",
+      "menuHeading": "Dock at …",
+      "left": "Left",
+      "right": "Right",
+      "above": "Above “{name}”",
+      "below": "Below “{name}”",
+      "tab": "As a tab of “{name}”",
+      "float": "Float freely",
+      "window": "Own window",
+      "home": "Home place under the axis navigator",
+      "size": "{w} × {h} px",
+      "dropLeft": "Dock left · {size}",
+      "dropRight": "Dock right · {size}",
+      "dropAbove": "Dock above “{name}” · {size}",
+      "dropBelow": "Dock below “{name}” · {size}",
+      "dropTab": "Dock as a tab of “{name}” · {size}",
+      "dropWindow": "Own window · {size}",
+      "dividerLeft": "Width of the left column",
+      "dividerRight": "Width of the right column",
+      "resize": "Resize {name}"
+    }
+  }
+}

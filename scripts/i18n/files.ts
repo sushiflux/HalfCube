@@ -3,7 +3,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isPluralNode } from "../../app/src/i18n/plural.ts";
-import { fileOfKey, translationsDir, type SourceTexts } from "./source.ts";
+import { fileOfKey, translationsDir } from "./places.ts";
+import type { SourceTexts } from "./source.ts";
 
 /** Key of a data file that lists the texts which read like the English or the German ones on purpose ("Expression", "Masse"). */
 export const SAME_KEY = "$same";
@@ -94,6 +95,25 @@ export function readComplete(language: string): { complete: boolean; problem?: s
   return { complete: false, problem: 'language.json has to be { "complete": true } or { "complete": false }.' };
 }
 
+/** What a translator has to know about a text or a whole group and cannot see from the words: translations/notes.json, a key to its note. */
+export type Notes = Readonly<Record<string, string>>;
+export const NOTES_FILE = "notes.json";
+
+export function readNotes(dir: string = translationsDir): Notes {
+  const file = join(dir, NOTES_FILE);
+  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Notes) : {};
+}
+
+/** The notes that hold for a text: those of the groups around it, the widest first, and its own. */
+export function noteOf(key: string, notes: Notes): string | undefined {
+  const parts = key.split(".");
+  const found = parts.flatMap((_, i) => {
+    const at = parts.slice(0, i + 1).join(".");
+    return Object.hasOwn(notes, at) ? [notes[at]] : [];
+  });
+  return found.length > 0 ? found.join(" ") : undefined;
+}
+
 /** The text of a data file: the texts under their full path, in the order of the German source, and the list of those meant to read like the source. */
 export function formatDataFile(texts: ReadonlyMap<string, unknown>, same: readonly string[], source: SourceTexts): string {
   const order = new Map([...source.keys()].map((key, i) => [key, i]));
@@ -106,7 +126,9 @@ export function formatDataFile(texts: ReadonlyMap<string, unknown>, same: readon
     node[parts.at(-1)!] = texts.get(key);
   }
   const listed = [...new Set(same)].filter((key) => texts.has(key)).sort((a, b) => rank(a) - rank(b));
-  return `${JSON.stringify(listed.length > 0 ? { [SAME_KEY]: listed, ...root } : root, null, 2)}\n`;
+  const json = JSON.stringify(listed.length > 0 ? { [SAME_KEY]: listed, ...root } : root, null, 2);
+  // A soft hyphen is invisible in an editor, so it stays written out; JSON.stringify leaves it as the character itself.
+  return `${json.replaceAll("\u00AD", "\\u00ad")}\n`;
 }
 
 /** Puts translated texts into the files they belong in, next to what is there. Returns the files written. */

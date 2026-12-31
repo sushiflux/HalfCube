@@ -1,0 +1,20 @@
+{
+  "main": {
+    "sketchPlane": {
+      "pickHint": "Wähle eine Ebene oder eine ebene Fläche für die Skizze",
+      "repickHint": "Neue Fläche für {name} wählen",
+      "repickMenu": "Skizzenebene neu wählen",
+      "faceNotPlanar": "Diese Fläche ist nicht eben. Skizzen gehen nur auf ebenen Flächen.",
+      "faceNotFound": "Diese Fläche gibt es im angezeigten Modell nicht. Wähle eine andere.",
+      "faceAmbiguous": "Ein früherer Schritt hat diese Fläche in mehrere Stücke zerlegt. Wähle eines der Stücke oder eine andere Fläche.",
+      "faceNotBefore": "Diese Fläche entsteht erst mit diesem oder einem späteren Schritt. Wähle eine Fläche, die es vor der Skizze schon gibt.",
+      "faceLabel": "Fläche von {body}",
+      "constructionLabel": "Konstruktionsebene {name}",
+      "systemLabel": "{plane} von {name}",
+      "projected": "Projiziert",
+      "menuLabel": "Menü der Skizze {name}",
+      "menuSketchOpen": "Beende zuerst die offene Skizze, dann lässt sich die Skizzenebene neu wählen.",
+      "menuStepRunning": "Bestätige oder beende zuerst den laufenden Schritt, dann lässt sich die Skizzenebene neu wählen."
+    }
+  }
+}

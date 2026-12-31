@@ -1,0 +1,12 @@
+{
+  "steps": {
+    "box": {
+      "title": "Quader",
+      "toolLabel": "Quader",
+      "toolTip": "Quader: ein Quader auf einer Ebene oder ebenen Fläche",
+      "dialogLabel": "Quader",
+      "close": "Fenster „Quader“ schließen",
+      "stepName": "Quader{n}"
+    }
+  }
+}

@@ -33,7 +33,7 @@ constexpr double kAngularTolRad = 1e-7;
 
 // Why a construction step could not make its datum, as a stable name the app picks its sentence by (Problem.reason, the same names as
 // protocol/engine-protocol.json lists). Unspecified: no name is sent and the app says its general sentence. Every value but
-// Unspecified has a German and an English text (app/src/i18n/{de,en}/problem/datum.ts), kept in step by tests/unit/model/datum-reasons.test.ts.
+// Unspecified has a German and an English text (translations/{de,en}/model.json), kept in step by tests/unit/model/datum-reasons.test.ts.
 enum class DegenerateReason {
     Unspecified,
     AxisTiltedOutOfPlane,

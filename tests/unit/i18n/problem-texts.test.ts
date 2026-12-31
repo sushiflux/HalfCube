@@ -1,40 +1,21 @@
-// The problem texts a step kind brings in its own files (i18n/de/problem/<kind>.ts, i18n/en/problem/<kind>.ts, put into model.problem.*), the
-// cases of one code that the words tell apart by the problem's values (model/problem-variants.ts), and the lengths among the values.
+// The problem texts of the step kinds (model.problem.*), the cases of one code that the words tell apart by the problem's values
+// (model/problem-variants.ts), and the lengths among the values.
 import { describe, expect, it } from "vitest";
-import { catalogues, lookup, makeState, mergeTexts } from "../../../app/src/i18n/core.ts";
+import { catalogues, lookup, makeState } from "../../../app/src/i18n/core.ts";
 import type { Problem } from "../../../app/src/engine/generated/protocol.ts";
 import { problemKey } from "../../../app/src/model/problem-variants.ts";
 import { problemText } from "../../../app/src/model/texts.ts";
 import type { DocumentSettings } from "../../../app/src/document/types.ts";
 
-const nameOf = (file: string) => file.replace(/^.*\/([^/]+)\.ts$/, "$1");
-const deFiles = Object.keys(import.meta.glob("../../../app/src/i18n/de/problem/*.ts")).map(nameOf).sort();
-const enFiles = Object.keys(import.meta.glob("../../../app/src/i18n/en/problem/*.ts")).map(nameOf).sort();
-
-describe("the problem texts of a kind in their own files", () => {
-  it("exist in both languages under the same names, with the same keys", () => {
-    expect(deFiles).toContain("thread");
-    expect(enFiles).toEqual(deFiles);
-  });
-
-  it("are put into model.problem next to the core texts, which stay", () => {
+describe("the problem texts of the step kinds", () => {
+  it("stand in model.problem beside the general ones", () => {
     for (const language of ["de", "en"] as const) {
       expect(lookup(catalogues[language], "model.problem.thread_not_cylinder")).not.toBe("");
       expect(lookup(catalogues[language], "model.problem.pattern_path_too_short")).not.toBe("");
     }
   });
 
-  it("are merged like the other namespaces: groups merge, a code set twice (by two files or by a file and the core texts) throws and names the file", () => {
-    const core = { face_not_found: "Fläche weg" };
-    expect(mergeTexts("model.problem", core, { "./de/problem/a.ts": { a_code: "A" }, "./de/problem/b.ts": { b_code: "B" } })).toEqual({ face_not_found: "Fläche weg", a_code: "A", b_code: "B" });
-    expect(core).toEqual({ face_not_found: "Fläche weg" });
-    expect(() => mergeTexts("model.problem", core, { "./de/problem/a.ts": { face_not_found: "anders" } })).toThrow(
-      "./de/problem/a.ts sets the text model.problem.face_not_found, which is set already (by another file or the core texts).",
-    );
-    expect(() => mergeTexts("model.problem", core, { "./a.ts": { x: "1" }, "./b.ts": { x: "2" } })).toThrow("./b.ts sets the text model.problem.x");
-  });
-
-  it("every file's texts are in the catalogue of both languages with the product name bound", () => {
+  it("are in the catalogue of both languages with the product name bound", () => {
     for (const language of ["de", "en"] as const) {
       const model = catalogues[language].model as { problem: Record<string, string> };
       expect(Object.keys(model.problem)).toEqual(expect.arrayContaining(["thread_not_cylinder", "thread_not_cylinder_inner", "thread_not_cylinder_outer", "thread_not_cylinder_offset"]));

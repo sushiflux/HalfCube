@@ -254,7 +254,7 @@ const withPoint = <T extends object>(cut: T, point: string | undefined): T & { p
 /**
  * Every modification that describes itself as a command (ModifyModule.command) is offered as sketch.<module word>.modify (commandWord), like the
  * shapes as .add, so a new modification needs no command file. The title is the text key commands.sketch.<module word>.modify of the catalogue
- * (a piece of de/commands and en/commands, see i18n/core.ts).
+ * (translations/<language>/commands.json).
  */
 export function defineModifyCommands(registry: CommandRegistry, modules: readonly ModifyModule[]): void {
   for (const module of modules) {

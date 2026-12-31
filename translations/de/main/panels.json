@@ -1,0 +1,31 @@
+{
+  "main": {
+    "panels": {
+      "palette": "Skizzen-Palette",
+      "handle": "{name}: verschieben oder andocken",
+      "handleHint": "Ziehen verschiebt den Bereich, auch aus dem Programmfenster hinaus in ein eigenes Fenster; ein Doppelklick dockt ihn an oder löst ihn. Enter oder die Menütaste öffnen „Andocken an …“.",
+      "pin": "{name} andocken",
+      "pinHint": "Am letzten Platz andocken (Doppelklick auf die Kopfzeile tut dasselbe)",
+      "menuLabel": "{name} andocken an …",
+      "menuHeading": "Andocken an …",
+      "left": "Links",
+      "right": "Rechts",
+      "above": "Über „{name}“",
+      "below": "Unter „{name}“",
+      "tab": "Als Tab zu „{name}“",
+      "float": "Frei schweben",
+      "window": "Eigenes Fenster",
+      "home": "Standardplatz unter dem Achsen-Navigator",
+      "size": "{w} × {h} px",
+      "dropLeft": "Links andocken · {size}",
+      "dropRight": "Rechts andocken · {size}",
+      "dropAbove": "Über „{name}“ andocken · {size}",
+      "dropBelow": "Unter „{name}“ andocken · {size}",
+      "dropTab": "Als Tab zu „{name}“ andocken · {size}",
+      "dropWindow": "Eigenes Fenster · {size}",
+      "dividerLeft": "Breite der linken Spalte",
+      "dividerRight": "Breite der rechten Spalte",
+      "resize": "Größe von {name} ändern"
+    }
+  }
+}

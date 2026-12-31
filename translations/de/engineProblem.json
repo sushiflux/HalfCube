@@ -1,0 +1,15 @@
+{
+  "engineProblem": {
+    "engine_start_failed": "Engine konnte nicht gestartet werden",
+    "engine_download_stalled": "Die Engine kommt nicht an: Es werden keine Daten mehr übertragen. Prüfe deine Internetverbindung",
+    "engine_compile_stalled": "Der Browser wird mit dem Einrichten der Engine nicht fertig",
+    "engine_refused": "Engine hat die Verbindung abgelehnt",
+    "engine_crashed": "Engine ist abgestürzt",
+    "engine_hung": "Engine antwortet nicht mehr",
+    "engine_connection_lost": "Verbindung zur Engine ist abgebrochen",
+    "kernel_selftest_failed": "Selbsttest des Geometriekerns fehlgeschlagen",
+    "solver_selftest_failed": "Selbsttest des Skizzen-Solvers fehlgeschlagen",
+    "engine_command_failed": "Engine hat einen Startbefehl abgelehnt",
+    "engine_restart_limit": "Engine wurde zu oft neu gestartet, automatische Neustarts gestoppt"
+  }
+}

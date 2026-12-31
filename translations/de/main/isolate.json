@@ -1,0 +1,21 @@
+{
+  "main": {
+    "isolate": {
+      "button": "Isolieren: nur {name} zeigen",
+      "buttonEnd": "Isolierung beenden",
+      "buttonLabel": "{name} isolieren",
+      "buttonEndLabel": "Isolierung von {name} beenden",
+      "barLabel": "Isolierung",
+      "barText": "Isoliert:",
+      "endButton": "Beenden",
+      "endTip": "Isolierung beenden (Esc)",
+      "status": "Isoliert:",
+      "statusHiddenOne": "{count} Körper ausgeblendet, die Augen bleiben, wie sie sind",
+      "statusHiddenMany": "{count} Körper ausgeblendet, die Augen bleiben, wie sie sind",
+      "statusLeave": "Esc beendet",
+      "gone": "Isolierung beendet: „{name}“ gibt es nicht mehr",
+      "notFound": "„{name}“ gibt es nicht mehr, es gibt nichts zu isolieren",
+      "notFoundSet": "Der Satz „{name}“ hat nichts mehr, was sich isolieren ließe"
+    }
+  }
+}

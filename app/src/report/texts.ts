@@ -6,7 +6,7 @@ import { FACT_IDS, type FactId, type Facts, type ReportLabels } from "./report-t
 import type { ScrubWords } from "./scrub.ts";
 
 type Within<K> = K extends `main.report.${infer Rest}` ? Rest : never;
-/** A text of de/main/report.ts by its key below "report". */
+/** A text of main.report by its key below that group. */
 export type ReportKey = Within<MessageKey>;
 export type ReportTexts = (key: ReportKey, params?: MessageParams) => string;
 

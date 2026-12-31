@@ -1,0 +1,94 @@
+{
+  "written": {
+    "de": {
+      "head": {
+        "name": "Name",
+        "unit": "Einheit",
+        "expression": "Ausdruck",
+        "comment": "Kommentar",
+        "favorite": "Favorit"
+      },
+      "yes": "ja",
+      "no": "nein",
+      "number": "Zahl"
+    },
+    "en": {
+      "head": {
+        "name": "Name",
+        "unit": "Unit",
+        "expression": "Expression",
+        "comment": "Comment",
+        "favorite": "Favorite"
+      },
+      "yes": "yes",
+      "no": "no",
+      "number": "number"
+    }
+  },
+  "read": {
+    "columns": {
+      "name": [
+        "name",
+        "parametername",
+        "parameter"
+      ],
+      "unit": [
+        "unit",
+        "units",
+        "einheit",
+        "einheiten"
+      ],
+      "expression": [
+        "expression",
+        "ausdruck",
+        "formel",
+        "formula",
+        "equation",
+        "gleichung"
+      ],
+      "comment": [
+        "comment",
+        "comments",
+        "kommentar",
+        "kommentare",
+        "note",
+        "notes",
+        "notiz",
+        "notizen"
+      ],
+      "favorite": [
+        "favorite",
+        "favourite",
+        "favorites",
+        "favourites",
+        "favorit",
+        "favoriten"
+      ],
+      "value": [
+        "value",
+        "wert"
+      ]
+    },
+    "yes": [
+      "1",
+      "true",
+      "yes",
+      "y",
+      "ja",
+      "j",
+      "x",
+      "wahr",
+      "✓",
+      "★"
+    ],
+    "no": [
+      "",
+      "0",
+      "false",
+      "no",
+      "n",
+      "nein",
+      "falsch"
+    ]
+  }
+}

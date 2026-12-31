@@ -1,0 +1,20 @@
+{
+  "main": {
+    "transparency": {
+      "entry": "Transparency",
+      "mixed": "mixed",
+      "menuLabel": "Menu for {name}",
+      "submenuLabel": "Transparency of {name}",
+      "slider": "Transparency",
+      "valueText": "{value} percent",
+      "quickLabel": "Quick steps",
+      "quickStep": "Transparency {value} percent",
+      "targetBodies": "{count} bodies",
+      "targetComponent": "{name} · at every place",
+      "noteRest": "Esc brings the old value back. The value is taken when the menu closes.",
+      "notePending": "Preview: nothing taken yet. When the menu closes the value applies, Esc drops it.",
+      "noteMixed": "One value for all {count} bodies. Now: {list}.",
+      "noteComponent": "Applies to every body in {name}, at every place it is inserted."
+    }
+  }
+}

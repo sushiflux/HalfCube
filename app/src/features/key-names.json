@@ -1,0 +1,13 @@
+{
+  "de": {
+    "Ctrl": "Strg",
+    "Shift": "Umschalt",
+    "Del": "Entf",
+    "Backspace": "Rücktaste",
+    "Enter": "Eingabe",
+    "Space": "Leertaste",
+    "Home": "Pos1",
+    "End": "Ende"
+  },
+  "en": {}
+}

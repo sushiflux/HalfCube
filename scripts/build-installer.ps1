@@ -216,7 +216,7 @@ try {
     $mainBundle = Join-Path $root '_build\desktop\main.cjs'
     $releaseCli = Join-Path $root 'scripts\ci\release.ts'
     $fusesCli = Join-Path $root 'scripts\ci\electron-fuses.ts'
-    $appInputs = @('app', 'branding\branding.json', 'branding\icons', 'config', 'protocol', 'version.txt', 'vite.config.ts', 'package.json')
+    $appInputs = @('app', 'translations', 'docs\funktionen\funktionen.json', 'branding\branding.json', 'branding\icons', 'config', 'protocol', 'version.txt', 'vite.config.ts', 'package.json')
     $desktopInputs = @('desktop\src', 'app\src\version.ts', 'app\src\branding.ts', 'app\src\platform.ts', 'branding\branding.json',
         'branding\icons\icon-512.png', 'config', 'version.txt', 'vite.desktop.config.ts', 'package.json')
     # _build\web and _build\desktop are shared with scripts\dev.ps1 (dev channel, the id of version.txt). What matters is what the bundles

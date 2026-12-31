@@ -7,6 +7,7 @@ import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
+import noscript from "./app/src/demo/noscript.json" with { type: "json" };
 import brandingFile from "./branding/branding.json" with { type: "json" };
 import { readBuildInfo, repoRoot } from "./config/build-info.ts";
 import { demoMetaPolicy } from "./config/demo/headers.ts";
@@ -57,7 +58,7 @@ function demoFiles(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler: (html) => ({
-        html: html.replaceAll("%PRODUCT_NAME%", brandingFile.name),
+        html: html.replaceAll("%PRODUCT_NAME%", brandingFile.name).replace("%NOSCRIPT%", `${noscript.en} ${noscript.de}`),
         tags: [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: demoMetaPolicy }, injectTo: "head-prepend" }],
       }),
     },

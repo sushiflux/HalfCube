@@ -1,0 +1,25 @@
+{
+  "main": {
+    "ring": {
+      "label": "Ringmenü",
+      "centre": "Letzte Aktion wiederholen",
+      "centreKey": "Leertaste",
+      "repeatNothing": "Es gibt noch keine Aktion zum Wiederholen.",
+      "repeatBusy": "Gerade läuft ein Befehl: bestätige oder beende ihn zuerst.",
+      "repeatAlready": "„{name}“ ist schon aktiv.",
+      "repeatUnavailable": "„{name}“ ist jetzt nicht möglich.",
+      "listLabel": "Menü für {name}",
+      "listLabelSketch": "Menü der Skizze",
+      "headBody": "Körper",
+      "headBodies": "Körper",
+      "headComponent": "Komponente",
+      "listBusy": "Das geht nicht, solange eine Funktion die Ansicht benutzt: bestätige oder beende sie zuerst.",
+      "construction": "Hilfslinie",
+      "constructionOff": "Hilfslinie aufheben",
+      "constructionNone": "Wähle zuerst Linien oder Kurven der Skizze.",
+      "align": "Auf Skizze ausrichten",
+      "undoKeys": "Strg + Z",
+      "unavailableName": "{name}, nicht verfügbar: {reason}"
+    }
+  }
+}

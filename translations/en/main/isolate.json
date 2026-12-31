@@ -1,0 +1,21 @@
+{
+  "main": {
+    "isolate": {
+      "button": "Isolate: show only {name}",
+      "buttonEnd": "End isolation",
+      "buttonLabel": "Isolate {name}",
+      "buttonEndLabel": "End the isolation of {name}",
+      "barLabel": "Isolation",
+      "barText": "Isolated:",
+      "endButton": "End",
+      "endTip": "End isolation (Esc)",
+      "status": "Isolated:",
+      "statusHiddenOne": "{count} body hidden, the eyes stay as they are",
+      "statusHiddenMany": "{count} bodies hidden, the eyes stay as they are",
+      "statusLeave": "Esc ends it",
+      "gone": "Isolation ended: “{name}” is no longer there",
+      "notFound": "“{name}” is no longer there, nothing to isolate",
+      "notFoundSet": "The set “{name}” has nothing left that could be isolated"
+    }
+  }
+}

@@ -1090,7 +1090,7 @@ Engine: `engine/tests/unit/face_sketch_test.cpp` (region detection with crossing
 
 **Old documents.** A `ProfileRef` names the key of a region. If the engine does not find it among today's regions, it looks it up, exactly, among the regions of the earlier rule (`findRegionsWithoutCrossings`: curves that cross or touch without sharing a point are left out entirely; called in `features/extrude.cpp`). A frame around two crossing curves thus keeps its extrusion as a frame without holes. This lookup applies only when the key is missing and never guesses; otherwise it stays `profile_not_found`. It applies only to sketches on origin planes: documents of the earlier rule (format version 1) had no face sketches. It cannot be narrowed further: a document of version 1 becomes version 2 when it is opened, and nothing in the document says by which rule a key was made.
 
-**Performance** (measured values of the engine test `regions: 10000 lines, apart, in crossing chains and as a crossing grid`, taken in the test, not a promise): `findRegions` took 102 to 144 ms for 10,000 separate lines, 116 to 194 ms for 10,000 lines in crossing chains and 169 to 222 ms for a grid with 10,000 crossings. The bridge and component searches work without recursion so that large sketches do not fill the stack.
+**Performance** (measured values of the engine test `regions: 10000 lines, apart, in crossing chains and as a crossing grid`, taken in the test, not a promise): `findRegions` took 102 to 144 ms for 10,000 separate lines, 116 to 194 ms for 10,000 lines in crossing chains and 169 to 222 ms for a grid with 10,000 crossings. The bridge and component searches work without recursion so that large sketches do not fill the stack. `findRegions` assigns holes by their bounding boxes first; fine polylines are only made for outlines whose box contains the probe point.
 
 **App.** When framing a face sketch the app waits only for the steps before the sketch (`planeSteps` and `waitPlaneSteps` in `app/src/model/model-sync.ts`), not for the whole rebuild. While a sketch is open (`ModelSync.hold`), nothing sends a `model.sync`: a later face sketch keeps the frame and the regions of the shown answer until the sketch is finished and the rebuild resolves them again. A face sketch therefore gets its frame before the hold (`openEditor` in `halfcube-model.ts`). A failed answer goes only to the callers that waited for it; the next call asks again.
 
@@ -1403,7 +1403,7 @@ A step whose reference fails is `error` and has no bodies. A sketch whose plane 
 
 # 9 Engine: cancelling inside OCCT
 
-A cancel (`cancel`) acts on the running command through the cancel check (`CancelCheck`, two atomic reads, no lock). The algorithms of OCCT do not check it by themselves; they ask a progress indicator (`Message_ProgressIndicator`) whether to stop. `engine/src/kernel/interrupt.hpp` and `interrupt.cpp` provide that indicator for one piece of work.
+A cancel (`cancel`) acts on the running command through the cancel check (`CancelCheck`, two atomic reads, no lock). The algorithms of OCCT do not check it by themselves; they ask a progress indicator (`Message_ProgressIndicator`) whether to stop. `engine/src/kernel/interrupt.hpp` and `interrupt.cpp` provide that indicator for one piece of work. `findRegions` asks the cancel check itself, before every pair with a general curve and in every stage after that.
 
 ## 9.1 `kernel::Interrupt`
 
@@ -1948,6 +1948,7 @@ The engine checks a document when reading it (`engine/src/model/document.cpp`, `
 | `engine/src/sketch/sketch_system.hpp` | The order of the parameter block. |
 | `engine/src/sketch/sketch_freedom.cpp` | The freedom analysis for points, lines, circles, arcs, ellipses and elliptical arcs; it does not take splines, conics and text. |
 | `engine/src/model/profile_curves.hpp`, `profile_curves.cpp` | The general curves of the regions (intersections, area, polyline), OCCT behind it. |
+| `engine/src/model/curve_contacts.hpp`, `curve_contacts.cpp` | The proof that two curves come close to each other only at the crossings found. |
 | `engine/src/model/profile_face.cpp` | Builds the edges and the face of a loop for extruding. |
 | `engine/tests/unit/sketch_curves_test.cpp`, `sketch_relations_test.cpp`, `profiles_curves_test.cpp`, `sketch_format_test.cpp` | The tests of this chapter. |
 
@@ -2032,7 +2033,7 @@ A pair of points is made at most once per group (one mirror line, one instance o
 
 `findRegions` in `engine/src/model/profiles.cpp` keeps the naming for lines, circles and arcs and the analytic path. **A sketch of lines, circles and arcs only gives exactly the same regions and keys as before protocol 9.** New are ellipses, B-splines (splines and conics) and the outlines of text, the general curves (`GeneralCurve`, `LoopEllipse`, `LoopBSpline`). They count like all curves if they are not `construction`.
 
-**Intersections.** Only pairs with at least one general curve are intersected by OCCT: `Geom2dAPI_InterCurveCurve` for crossings (also a curve with itself) and `Geom2dAPI_ExtremaCurveCurve` for touching. Hits closer together than a tolerance are one. Pre-filters are the bounding boxes (`profile_curves.cpp`, `intersect` and `selfIntersect`).
+**Intersections.** Only pairs with at least one general curve are intersected by OCCT: `Geom2dAPI_InterCurveCurve` for crossings (also a curve with itself) and `Geom2dAPI_ExtremaCurveCurve` for touching. The search for touching is left out where bounds prove that it adds nothing (`curve_contacts.cpp`, `nowhereElse`). Curves that touch are always searched, and so is every pair with a curve that lies on another one: otherwise the names of the regions could change. Hits closer together than a tolerance are one. Pre-filters are the bounding boxes (`profile_curves.cpp`, `intersect` and `selfIntersect`).
 
 **Parameters and names.**
 

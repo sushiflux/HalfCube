@@ -358,7 +358,7 @@ public:
                 data->solved = r.geometry;
                 // Projected ellipses and splines bound regions like projected arcs (none: the regions are exactly as before).
                 const std::optional<sketch::Sketch> withCurves = withProjectedCurves(r.geometry, projected);
-                data->profiles = model::findRegions(withCurves ? *withCurves : r.geometry, read.arcs);
+                data->profiles = model::findRegions(withCurves ? *withCurves : r.geometry, read.arcs, ctx.cancelled());
                 if (plane->turned && kind.construction) {
                     out.status.problem = makeProblem(protocol::problem::kSketchPlaneTurned,
                                                      "Sketch " + f.id + ": the construction plane " + kind.construction->step +

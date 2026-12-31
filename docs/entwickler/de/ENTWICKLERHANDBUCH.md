@@ -1093,7 +1093,7 @@ Die Bereiche einer Skizze (`sketchSolveResult.profiles`, `Region`) bestimmt `fin
 
 **Alte Dokumente.** Ein `ProfileRef` nennt den Schlüssel eines Bereichs. Findet die Engine ihn nicht unter den heutigen Bereichen, sucht sie ihn exakt unter den Bereichen der früheren Regel (`findRegionsWithoutCrossings`: Kurven, die sich kreuzen oder berühren, ohne einen Punkt zu teilen, bleiben ganz außen vor; aufgerufen in `features/extrude.cpp`). So behält ein Rahmen um zwei sich kreuzende Kurven seine Extrusion als Rahmen ohne Löcher. Diese Suche greift nur, wenn der Schlüssel fehlt, und rät nie; sonst bleibt es bei `profile_not_found`. Sie gilt nur für Skizzen auf Ursprungsebenen: Dokumente der früheren Regel (Formatversion 1) hatten keine Flächenskizzen. Enger geht es nicht: Ein Dokument der Version 1 wird beim Öffnen zu Version 2, und nichts im Dokument sagt, nach welcher Regel ein Schlüssel entstand.
 
-**Leistung** (Messwerte des Engine-Tests `regions: 10000 lines, apart, in crossing chains and as a crossing grid`, im Test aufgenommen, kein Versprechen): `findRegions` brauchte für 10.000 getrennte Linien 102 bis 144 ms, für 10.000 Linien in kreuzenden Ketten 116 bis 194 ms und für ein Gitter mit 10.000 Schnitten 169 bis 222 ms. Die Brücken- und die Komponentensuche arbeiten ohne Rekursion, damit große Skizzen den Stapel nicht füllen.
+**Leistung** (Messwerte des Engine-Tests `regions: 10000 lines, apart, in crossing chains and as a crossing grid`, im Test aufgenommen, kein Versprechen): `findRegions` brauchte für 10.000 getrennte Linien 102 bis 144 ms, für 10.000 Linien in kreuzenden Ketten 116 bis 194 ms und für ein Gitter mit 10.000 Schnitten 169 bis 222 ms. Die Brücken- und die Komponentensuche arbeiten ohne Rekursion, damit große Skizzen den Stapel nicht füllen. Löcher ordnet `findRegions` zuerst über Hüllrechtecke zu; feine Streckenzüge entstehen nur für Umrisse, deren Rechteck den Probepunkt enthält.
 
 **App.** Beim Rahmen einer Flächenskizze wartet die App nur auf die Schritte vor der Skizze (`planeSteps` und `waitPlaneSteps` in `app/src/model/model-sync.ts`), nicht auf den ganzen Neuaufbau. Solange eine Skizze offen ist (`ModelSync.hold`), schickt nichts einen `model.sync`: Eine spätere Flächenskizze behält den Rahmen und die Bereiche der gezeigten Antwort, bis die Skizze beendet ist und der Neuaufbau sie neu auflöst. Eine Flächenskizze holt ihren Rahmen darum vor dem Halten (`openEditor` in `halfcube-model.ts`). Eine gescheiterte Antwort bekommt nur, wer auf sie gewartet hat; der nächste Aufruf fragt neu.
 
@@ -1406,7 +1406,7 @@ Ein Schritt, dessen Bezug scheitert, ist `error` und hat keine Körper. Eine Ski
 
 # 9 Engine: Abbruch in OCCT
 
-Ein Abbruch (`cancel`) wirkt auf den laufenden Befehl über die Abbruchprüfung (`CancelCheck`, zwei atomare Lesezugriffe, ohne Sperre). Die Algorithmen von OCCT prüfen sie nicht von selbst; sie fragen einen Fortschrittsanzeiger (`Message_ProgressIndicator`), ob abgebrochen wird. `engine/src/kernel/interrupt.hpp` und `interrupt.cpp` stellen diesen Anzeiger für ein Stück Arbeit.
+Ein Abbruch (`cancel`) wirkt auf den laufenden Befehl über die Abbruchprüfung (`CancelCheck`, zwei atomare Lesezugriffe, ohne Sperre). Die Algorithmen von OCCT prüfen sie nicht von selbst; sie fragen einen Fortschrittsanzeiger (`Message_ProgressIndicator`), ob abgebrochen wird. `engine/src/kernel/interrupt.hpp` und `interrupt.cpp` stellen diesen Anzeiger für ein Stück Arbeit. `findRegions` fragt die Abbruchprüfung selbst ab, vor jedem Paar mit einer allgemeinen Kurve und in jeder Stufe danach.
 
 ## 9.1 `kernel::Interrupt`
 
@@ -1951,6 +1951,7 @@ Die Engine prüft ein Dokument beim Lesen (`engine/src/model/document.cpp`, `che
 | `engine/src/sketch/sketch_system.hpp` | Die Reihenfolge des Parameterblocks. |
 | `engine/src/sketch/sketch_freedom.cpp` | Die Freiheitsanalyse für Punkte, Linien, Kreise, Bögen, Ellipsen und Ellipsenbögen; Splines, Kegelschnitte und Text nimmt sie nicht. |
 | `engine/src/model/profile_curves.hpp`, `profile_curves.cpp` | Die allgemeinen Kurven der Bereiche (Schnitte, Fläche, Streckenzug), OCCT dahinter. |
+| `engine/src/model/curve_contacts.hpp`, `curve_contacts.cpp` | Der Beweis, dass sich zwei Kurven nur an den gefundenen Schnitten nahekommen. |
 | `engine/src/model/profile_face.cpp` | Baut aus einer Schleife die Kanten und die Fläche für das Extrudieren. |
 | `engine/tests/unit/sketch_curves_test.cpp`, `sketch_relations_test.cpp`, `profiles_curves_test.cpp`, `sketch_format_test.cpp` | Die Tests dieses Kapitels. |
 
@@ -2035,7 +2036,7 @@ Ein Punktpaar entsteht je Gruppe (eine Spiegellinie, eine Instanz einer Anordnun
 
 `findRegions` in `engine/src/model/profiles.cpp` behält die Benennung für Linien, Kreise und Bögen und den analytischen Pfad. **Eine Skizze nur aus Linien, Kreisen und Bögen gibt exakt dieselben Bereiche und Schlüssel wie vor Protokoll 9.** Neu sind Ellipsen, B-Splines (Splines und Kegelschnitte) und die Umrisse von Text, die allgemeinen Kurven (`GeneralCurve`, `LoopEllipse`, `LoopBSpline`). Sie gelten wie alle Kurven, wenn sie nicht `construction` sind.
 
-**Schnitte.** Nur Paare mit mindestens einer allgemeinen Kurve schneidet OCCT: `Geom2dAPI_InterCurveCurve` für Kreuzungen (auch eine Kurve mit sich selbst) und `Geom2dAPI_ExtremaCurveCurve` für Berührungen. Treffer, die näher beieinanderliegen als eine Toleranz, sind einer. Vorfilter sind die Hüllrechtecke (`profile_curves.cpp`, `intersect` und `selfIntersect`).
+**Schnitte.** Nur Paare mit mindestens einer allgemeinen Kurve schneidet OCCT: `Geom2dAPI_InterCurveCurve` für Kreuzungen (auch eine Kurve mit sich selbst) und `Geom2dAPI_ExtremaCurveCurve` für Berührungen. Die Suche nach Berührungen entfällt, wo Schranken beweisen, dass sie nichts beiträgt (`curve_contacts.cpp`, `nowhereElse`). Kurven, die sich berühren, werden immer gesucht, ebenso jedes Paar mit einer Kurve, die auf einer anderen liegt: Sonst könnten sich die Namen der Bereiche ändern. Treffer, die näher beieinanderliegen als eine Toleranz, sind einer. Vorfilter sind die Hüllrechtecke (`profile_curves.cpp`, `intersect` und `selfIntersect`).
 
 **Parameter und Namen.**
 

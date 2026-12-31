@@ -1232,8 +1232,9 @@ TEST_CASE("model.sync stops between two steps when cancelled") {
     // Poll 1 is the rebuild's check before the sketch step, polls 2 to 10 are the solver's cancel points inside it (model.sync
     // solves without the diagnosis of the element states: entry, after the validation, after building, after the diagnosis,
     // after solving, three for the solve from the turned start because the sides of the rectangle start off their axes, at the
-    // end), poll 11 is the check after the sketch step was built, before it goes into the cache.
-    const CancelCheck cancelAfterFirstStep = [&polls] { return ++polls > 10; };
+    // end), polls 11 to 18 those of finding the regions (the vertices, the four sides, the loose ends, the outlines, the one
+    // boundary), poll 19 is the check after the sketch step was built, before it goes into the cache.
+    const CancelCheck cancelAfterFirstStep = [&polls] { return ++polls > 18; };
     bool cancelled = false;
     try {
         (void)m.sync(command, cancelAfterFirstStep);

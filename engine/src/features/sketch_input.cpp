@@ -45,7 +45,7 @@ ProfileLookup findProfile(const protocol::ProfileRef& ref, const StepContext& ct
     // e.g. a frame around two crossing curves without holes); that exact key is still found. Nothing in such a document marks
     // which rule made a key, so it is kept for every sketch that can come from that time: sketches on origin planes.
     if (source->earlierRegions) {
-        const model::ProfileResult earlier = model::findRegionsWithoutCrossings(source->solved);
+        const model::ProfileResult earlier = model::findRegionsWithoutCrossings(source->solved, ctx.cancelled());
         for (const auto& r : earlier.regions)
             if (r.key == ref.region) {
                 out.profile = SketchProfile{r, source->frame};

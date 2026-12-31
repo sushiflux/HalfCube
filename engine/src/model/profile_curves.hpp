@@ -15,6 +15,7 @@
 #include "model/profiles.hpp"
 
 #include <array>
+#include <cstddef>
 #include <memory>
 #include <vector>
 
@@ -69,7 +70,23 @@ struct Hit {
 // Crossings and touching points of two different curves: OCCT's Geom2dAPI_InterCurveCurve for crossings (and the ends of
 // pieces where they run on top of each other), Geom2dAPI_ExtremaCurveCurve for places closer than `touch` it misses
 // (tangent curves). Hits closer together than `cluster` are one hit (the one where both curves are nearest). Sorted by ta.
+// The second search is left out where bounds prove that it has nothing to add (curve_contacts.hpp).
 std::vector<Hit> intersect(const PlaneCurve& a, const PlaneCurve& b, double touch, double cluster);
+// The same with what is known about the pair. search: do the second search without looking for a proof.
+struct Meeting {
+    std::vector<Hit> hits;
+    bool searched = false;  // the second search was done
+    bool together = false;  // the curves may run on top of each other somewhere (never set with `search`)
+};
+Meeting meetingOf(const PlaneCurve& a, const PlaneCurve& b, double touch, double cluster, bool search = false);
+// What intersect() has done on this thread, for the tests: the same on every machine.
+struct IntersectWork {
+    std::size_t pairs = 0;       // calls
+    std::size_t searches = 0;    // of these, with the search for touching places
+    std::size_t piecePairs = 0;  // pairs of pieces the proofs looked at
+    bool searchAlways = false;   // only tests set it: search every pair, as a reference
+};
+IntersectWork& intersectWork();
 // Where a curve crosses itself: ta < tb, the same place on two parameters; sorted by ta.
 std::vector<Hit> selfIntersect(const PlaneCurve& a, double cluster);
 // The same for a closed curve of cubic Bezier pieces (a periodic cubic B-spline with the knots 0, 1, ..., n, each of

@@ -43,8 +43,10 @@
 //   an "o") stay regions of their own and holes of the letter, like a circle inside a frame.
 #pragma once
 
+#include "core/errors.hpp"
 #include "sketch/sketch.hpp"
 
+#include <cstddef>
 #include <map>
 #include <string>
 #include <utility>
@@ -146,14 +148,21 @@ struct ProfileResult {
 std::map<std::string, std::string> pointGroups(const sketch::Sketch& s);
 
 // arcs: arcs that bound regions besides the sketch's own (the projected arcs of a face sketch, which the solver does not
-// see); their centre and end points are points of the sketch.
-ProfileResult findRegions(const sketch::Sketch& solved, const std::vector<sketch::Arc>& arcs = {});
+// see); their centre and end points are points of the sketch. Throws EngineError "cancelled" soon after cancelled() turns true.
+ProfileResult findRegions(const sketch::Sketch& solved, const std::vector<sketch::Arc>& arcs = {}, const CancelCheck& cancelled = {});
+
+// What findRegions has done on this thread to put groups of curves into the loops around them, for the tests: the same on every machine.
+struct NestingWork {
+    std::size_t tests = 0;     // loops tested beyond their box
+    std::size_t polygons = 0;  // fine polygons made for it
+};
+NestingWork& nestingWork();
 
 // The regions by the rule before curves were split where they cross or touch: such curves (both of a crossing pair) were
 // left out entirely, the regions found among the others. Only to find the region keys stored by documents of that time
 // (an extrusion of a region around two curves that crossed each other); a sketch whose curves neither cross nor touch
 // gives exactly findRegions.
-ProfileResult findRegionsWithoutCrossings(const sketch::Sketch& solved);
+ProfileResult findRegionsWithoutCrossings(const sketch::Sketch& solved, const CancelCheck& cancelled = {});
 
 // "l6" < "l10": two ids of a prefix and a number (up to 15 digits) by prefix, then number; any other pair (a piece "l2[a~b]",
 // a text outline "t3.0", a projected id) as plain strings. This is the order every region key and crossing name of the

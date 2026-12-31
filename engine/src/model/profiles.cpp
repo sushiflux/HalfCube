@@ -280,8 +280,38 @@ public:
         }
     }
 
+    // Looks at a pair before meet() does. A pair with a general curve is cut here, without the search for touching places where that is
+    // proven to add nothing (curves::meetingOf). Returns whether the curves may lie on top of each other somewhere.
+    bool lookAt(std::size_t i, std::size_t j) {
+        if (curves[i].kind == Kind::General || curves[j].kind == Kind::General) {
+            curves::Meeting m = curves::meetingOf(geomOf(i), geomOf(j), kTouch, kCluster);
+            meetings_[{i, j}] = std::move(m.hits);
+            if (m.searched) searched_.insert({i, j});
+            return m.together;
+        }
+        const Curve& a = curves[i];
+        const Curve& b = curves[j];
+        if ((a.kind == Kind::Line) != (b.kind == Kind::Line)) return false;
+        if (a.kind != Kind::Line) return len(a.c - b.c) <= kCluster && std::abs(a.r - b.r) <= kCluster;
+        const P2 d = a.pb - a.pa, e = b.pb - b.pa;
+        return std::abs(cross(d, e)) <= 1e-4 * len(d) * len(e) &&
+               std::min({pointToLine(b.pa, a), pointToLine(b.pb, a), pointToLine(a.pa, b), pointToLine(a.pb, b)}) <= kCluster;
+    }
+    // Forgets what lookAt() found for a pair without the search: meet() cuts it with the search then.
+    void searchLater(std::size_t i, std::size_t j) {
+        if (!searched_.count({i, j})) meetings_.erase({i, j});
+    }
+
 private:
     std::map<std::string, std::size_t> groupCands_;
+    std::map<std::pair<std::size_t, std::size_t>, std::vector<curves::Hit>> meetings_;
+    std::set<std::pair<std::size_t, std::size_t>> searched_;
+
+    // The distance of a point from a line of the sketch, between its ends.
+    static double pointToLine(P2 p, const Curve& line) {
+        const P2 d = line.pb - line.pa;
+        return len(p - (line.pa + d * std::clamp(dot(p - line.pa, d) / dot(d, d), 0.0, 1.0)));
+    }
 
     // The curve with its parameter (curves::PlaneCurve), made for lines, circles and arcs only when they meet a general
     // curve.
@@ -308,7 +338,9 @@ private:
     void generalPair(std::size_t i, std::size_t j) {
         const curves::PlaneCurve& gi = geomOf(i);
         const curves::PlaneCurve& gj = geomOf(j);
-        std::vector<curves::Hit> hits = curves::intersect(gi, gj, kTouch, kCluster);
+        std::vector<curves::Hit> hits;
+        if (const auto known = meetings_.find({i, j}); known != meetings_.end()) hits = std::move(known->second);
+        else hits = curves::meetingOf(gi, gj, kTouch, kCluster, true).hits;
         const auto atEnd = [&](const Curve& k, P2 p) { return k.kind != Kind::Circle && !k.closed && (len(p - k.pa) <= kTouch || len(p - k.pb) <= kTouch); };
         std::erase_if(hits, [&](const curves::Hit& h) {
             const P2 p{h.p.x, h.p.y};
@@ -447,6 +479,8 @@ struct Traced {
     bool general = false;     // has a general curve: containment through `dense`
     std::vector<P2> dense;    // general: the loop as a fine polygon (made when first needed)
     double denseStep = 0.0;   // its chord deviation, mm
+    std::vector<P2> probes;   // an outline: points on it to test against other loops (made when first needed)
+    Box box;                  // holds the whole loop (not the smallest one that does)
 };
 
 // Largest extent of a set of points.
@@ -461,6 +495,11 @@ double extentOf(const std::vector<P2>& pts) {
     }
     return std::max(x1 - x0, y1 - y0);
 }
+
+// Widens a box, starting from an empty one, so that it holds the other one.
+constexpr Box kNoBox{std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
+                     -std::numeric_limits<double>::infinity()};
+void widen(Box& a, const Box& b) { a = {std::min(a.x0, b.x0), std::min(a.y0, b.y0), std::max(a.x1, b.x1), std::max(a.y1, b.y1)}; }
 
 // The loop as a fine polygon in walking order (the first point not repeated): lines by their start, circles and arcs and
 // general curves cut to `step` mm of chord deviation.
@@ -640,7 +679,14 @@ std::map<std::string, std::string> pointGroups(const sketch::Sketch& s) {
     return groups;
 }
 
-ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc>& extraArcs) {
+NestingWork& nestingWork() {
+    static thread_local NestingWork work;
+    return work;
+}
+
+ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc>& extraArcs, const CancelCheck& cancelled) {
+    // Asked before every piece of work that can take milliseconds, and every so many steps of the quick ones.
+    const auto stopWhenCancelled = [&] { throwIfCancelled(cancelled, "Finding the regions of the sketch"); };
     ProfileResult result;
     const auto groups = pointGroups(s);
     std::map<std::string, P2> pos;
@@ -870,17 +916,39 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
         for (std::size_t i = 0; i < curves.size(); ++i)
             if (curves[i].alive) order.push_back(i);
         std::sort(order.begin(), order.end(), [&](std::size_t x, std::size_t y) { return curves[x].box.x0 != curves[y].box.x0 ? curves[x].box.x0 < curves[y].box.x0 : x < y; });
-        for (std::size_t a = 0; a < order.size(); ++a) {
-            const Box boxA = curves[order[a]].box;
-            for (std::size_t b = a + 1; b < order.size() && curves[order[b]].box.x0 <= boxA.x1 + kBoxGap; ++b) {
-                if (apart(boxA, curves[order[b]].box)) continue;
-                arr.meet(std::min(order[a], order[b]), std::max(order[a], order[b]));
+        const auto everyPair = [&](const auto& use) {
+            std::size_t quick = 0;
+            for (std::size_t a = 0; a < order.size(); ++a) {
+                const Box boxA = curves[order[a]].box;
+                for (std::size_t b = a + 1; b < order.size() && curves[order[b]].box.x0 <= boxA.x1 + kBoxGap; ++b) {
+                    if (apart(boxA, curves[order[b]].box)) continue;
+                    if (curves[order[a]].kind == Kind::General || curves[order[b]].kind == Kind::General || ++quick % 256 == 0) stopWhenCancelled();
+                    use(std::min(order[a], order[b]), std::max(order[a], order[b]));
+                }
             }
+        };
+        if (firstGeneral < curves.size()) {
+            // Leaving out the search for touching places can move a crossing by the last digit (1e-14 mm), since the search sometimes gives
+            // the nearer of two equal answers. That never matters, except where curves lie on top of each other: their pieces leave a vertex
+            // in the same direction with the same curvature, the last digit decides their order there and with it the regions and their
+            // names. So every pair with such a curve is searched, and a stored sketch keeps the names it has.
+            std::vector<char> onTop(curves.size(), 0);
+            everyPair([&](std::size_t i, std::size_t j) {
+                if (arr.lookAt(i, j)) onTop[i] = onTop[j] = 1;
+            });
+            if (std::find(onTop.begin(), onTop.end(), 1) != onTop.end())
+                everyPair([&](std::size_t i, std::size_t j) {
+                    if (onTop[i] || onTop[j]) arr.searchLater(i, j);
+                });
         }
+        everyPair([&](std::size_t i, std::size_t j) { arr.meet(i, j); });
     }
     // General curves that cross themselves (a figure of eight, the overlapping strokes of a letter's outline).
     for (std::size_t i = firstGeneral; i < curves.size(); ++i)
-        if (curves[i].alive) arr.selfCrossings(i);
+        if (curves[i].alive) {
+            stopWhenCancelled();
+            arr.selfCrossings(i);
+        }
     // Every end point is a vertex, also where nothing else meets it.
     for (const Curve& k : curves)
         if (k.alive && k.kind != Kind::Circle && !k.closed) {
@@ -888,6 +956,7 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
             arr.groupCand(k.b, k.pb);
         }
 
+    stopWhenCancelled();
     // ---- vertices: candidates closer than kMerge (point groups: kTouch) are one vertex
     const std::vector<Cand>& cands = arr.cands;
     std::vector<std::size_t> parent(cands.size());
@@ -988,6 +1057,7 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
     for (std::size_t k = 0; k < curves.size(); ++k) {
         const Curve& cu = curves[k];
         if (!cu.alive) continue;
+        stopWhenCancelled();
         std::vector<Split> sp = arr.splits[k];
         std::stable_sort(sp.begin(), sp.end(), [](const Split& x, const Split& y) { return x.t < y.t; });
         std::vector<std::string> verts;
@@ -1126,6 +1196,7 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
 
     // ---- drop loose ends and bridges until nothing changes
     for (bool changed = true; changed;) {
+        stopWhenCancelled();
         changed = false;
         for (bool stripped = true; stripped;) {
             stripped = false;
@@ -1284,9 +1355,11 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
     std::set<std::size_t> used;
     for (std::size_t i = 0; i < edges.size(); ++i) {
         if (!edges[i].alive) continue;
+        if (i % 64 == 0) stopWhenCancelled();
         for (std::size_t start : {2 * i, 2 * i + 1}) {
             if (used.count(start)) continue;
             Traced t;
+            t.box = kNoBox;
             double arcArea = 0.0;
             std::size_t h = start;
             do {
@@ -1299,7 +1372,9 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
                 lc.to = toOf(h);
                 lc.start = plain(at2(lc.from));
                 lc.end = plain(at2(lc.to));
+                widen(t.box, {lc.start.x, lc.start.y, lc.start.x, lc.start.y});
                 if (e.arc) {
+                    widen(t.box, {e.c.x - e.r, e.c.y - e.r, e.c.x + e.r, e.c.y + e.r});
                     lc.arc = true;
                     lc.clockwise = h % 2 == 1;
                     lc.center = plain(e.c);
@@ -1311,6 +1386,7 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
                     t.hasArc = true;
                 } else if (e.general) {
                     const Curve& cu = curves[e.src];
+                    widen(t.box, cu.box);
                     lc.general = cu.general;
                     lc.ellipse = cu.ellipse;
                     lc.bspline = cu.bspline;
@@ -1345,6 +1421,7 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
         t.circle = true;
         t.center = c->c;
         t.radius = c->r;
+        t.box = c->box;
         LoopCurve lc;
         lc.id = c->id;
         lc.curve = c->id;
@@ -1363,6 +1440,7 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
         const curves::PlaneCurve& g = *cu.geom;
         Traced t;
         t.general = true;
+        t.box = cu.box;
         LoopCurve lc;
         lc.id = cu.id;
         lc.curve = cu.id;
@@ -1393,34 +1471,54 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
     };
     // A loop with general curves is tested against a fine polygon of it. The probe of the component must lie clearly off
     // that polygon (more than twice its chord deviation); the first point of the component that does is taken.
-    const auto containsComponent = [&](Traced& loop, const Traced& outline, P2 probe) {
+    // A probe outside the box of the loop is outside the loop. The box is widened by more than the distance from the fine polygon below
+    // at which the first probe is taken, so the answer is the one that polygon would give.
+    const auto outsideBox = [](const Box& box, P2 p) {
+        const double gap = kTouch + 4.0 * std::max(1e-5, 1e-7 * std::max(box.x1 - box.x0, box.y1 - box.y0));
+        return p.x < box.x0 - gap || p.x > box.x1 + gap || p.y < box.y0 - gap || p.y > box.y1 + gap;
+    };
+    const auto containsComponent = [&](Traced& loop, Traced& outline, P2 probe) {
+        if (outsideBox(loop.box, probe)) return false;
+        ++nestingWork().tests;
         if (!loop.general) return contains(loop, probe);
         if (loop.dense.empty()) {
+            stopWhenCancelled();
+            ++nestingWork().polygons;
             const double size = extentOf(densePolygon(loop.loop, 1e-2 * std::max(1.0, extentOf(loop.polygon))));
             loop.denseStep = std::max(1e-5, 1e-7 * size);
             loop.dense = densePolygon(loop.loop, loop.denseStep);
         }
-        std::vector<P2> probes{probe};
-        if (outline.general || outline.circle) {
-            const std::vector<P2> more = densePolygon(outline.loop, 1e-2 * std::max(1.0, outline.circle ? outline.radius : extentOf(outline.polygon)));
-            probes.insert(probes.end(), more.begin(), more.end());
-        } else {
-            probes.insert(probes.end(), outline.polygon.begin(), outline.polygon.end());
+        // Nearly always the first probe decides.
+        if (pointPolygonDistance(probe, loop.dense) > 2.0 * loop.denseStep) return insidePolygon(probe, loop.dense);
+        std::vector<P2>& probes = outline.probes;
+        if (probes.empty()) {
+            ++nestingWork().polygons;
+            probes.push_back(probe);
+            if (outline.general || outline.circle) {
+                const std::vector<P2> more = densePolygon(outline.loop, 1e-2 * std::max(1.0, outline.circle ? outline.radius : extentOf(outline.polygon)));
+                probes.insert(probes.end(), more.begin(), more.end());
+            } else {
+                probes.insert(probes.end(), outline.polygon.begin(), outline.polygon.end());
+            }
         }
         const std::size_t step = std::max<std::size_t>(1, probes.size() / 32);
         for (std::size_t i = 0; i < probes.size(); i += step)
             if (pointPolygonDistance(probes[i], loop.dense) > 2.0 * loop.denseStep) return insidePolygon(probes[i], loop.dense);
         return insidePolygon(probe, loop.dense);
     };
+    // The loops from the smallest area up (of equal ones the first found first): the first one around a component is the smallest.
+    std::vector<std::size_t> bySize(bounded.size());
+    for (std::size_t i = 0; i < bySize.size(); ++i) bySize[i] = i;
+    std::stable_sort(bySize.begin(), bySize.end(), [&](std::size_t x, std::size_t y) { return bounded[x].loop.area < bounded[y].loop.area; });
     std::vector<std::vector<int>> holesOf(bounded.size());
-    for (const auto& [component, outline] : boundary) {
+    for (auto& [component, outline] : boundary) {
+        stopWhenCancelled();
         const P2 probe = outline.circle ? P2{outline.center.x + outline.radius, outline.center.y} : outline.polygon.front();
-        int best = -1;
-        for (std::size_t i = 0; i < bounded.size(); ++i) {
+        for (const std::size_t i : bySize) {
             if (bounded[i].component == component || !containsComponent(bounded[i], outline, probe)) continue;
-            if (best < 0 || bounded[i].loop.area < bounded[static_cast<std::size_t>(best)].loop.area) best = static_cast<int>(i);
+            holesOf[i].push_back(component);
+            break;
         }
-        if (best >= 0) holesOf[static_cast<std::size_t>(best)].push_back(component);
     }
 
     for (std::size_t i = 0; i < bounded.size(); ++i) {
@@ -1537,16 +1635,16 @@ std::set<std::string> crossingCurves(const sketch::Sketch& s, const std::map<std
 
 } // namespace
 
-ProfileResult findRegionsWithoutCrossings(const sketch::Sketch& solved) {
+ProfileResult findRegionsWithoutCrossings(const sketch::Sketch& solved, const CancelCheck& cancelled) {
     const std::set<std::string> bad = crossingCurves(solved, pointGroups(solved));
-    if (bad.empty()) return findRegions(solved);
+    if (bad.empty()) return findRegions(solved, {}, cancelled);
     // Without them the remaining curves neither cross nor touch, so findRegions finds exactly what the earlier rule found.
     sketch::Sketch kept = solved;
     for (auto& l : kept.lines)
         if (bad.count(l.id)) l.construction = true;
     for (auto& c : kept.circles)
         if (bad.count(c.id)) c.construction = true;
-    return findRegions(kept);
+    return findRegions(kept, {}, cancelled);
 }
 
 } // namespace hc::model

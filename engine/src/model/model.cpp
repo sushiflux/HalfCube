@@ -229,7 +229,7 @@ Answer<protocol::SketchSolveResult> solveSketch(const protocol::SketchSolveComma
         const auto tp = Clock::now();
         // Projected ellipses and splines bound regions like projected arcs (none: the regions are exactly as before).
         const std::optional<sketch::Sketch> withCurves = features::withProjectedCurves(r.geometry, command.projected ? &*command.projected : nullptr);
-        const ProfileResult profiles = findRegions(withCurves ? *withCurves : r.geometry, read.arcs);
+        const ProfileResult profiles = findRegions(withCurves ? *withCurves : r.geometry, read.arcs, cancelled);
         // A region is determined when every curve of its loops is. Without the element states nothing is known.
         std::map<std::string, std::string> states;
         const bool known = command.diagnose && r.diagnosed;

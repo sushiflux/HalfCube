@@ -1,5 +1,7 @@
 #include "model/profile_curves.hpp"
 
+#include "model/curve_contacts.hpp"
+
 #include <BndLib_Add2dCurve.hxx>
 #include <Bnd_Box2d.hxx>
 #include <GCPnts_TangentialDeflection.hxx>
@@ -7,9 +9,11 @@
 #include <Geom2dAPI_InterCurveCurve.hxx>
 #include <Geom2dAPI_ProjectPointOnCurve.hxx>
 #include <Geom2dConvert_ApproxCurve.hxx>
+#include <Geom2dConvert_BSplineCurveToBezierCurve.hxx>
 #include <Geom2dAdaptor_Curve.hxx>
 #include <Geom2dInt_GInter.hxx>
 #include <Geom2d_BSplineCurve.hxx>
+#include <Geom2d_BezierCurve.hxx>
 #include <Geom2d_Circle.hxx>
 #include <Geom2d_Ellipse.hxx>
 #include <Geom2d_OffsetCurve.hxx>
@@ -92,9 +96,41 @@ struct PlaneCurve::Impl {
     // Analytic data for the exact chord area: centre and the two half axes (circles and arcs: radius along u and v
     // turned to the start for arcs).
     PlanePoint center, axisA, axisB;
+    // The same curve in smooth pieces with bounds (curve_contacts.hpp); empty where there are none, which only makes intersect() slower.
+    std::vector<SmoothSpan> spans;
 };
 
 namespace {
+
+// The smooth pieces of a B-spline: its Bezier pieces, one per knot span.
+std::vector<SmoothSpan> bezierSpans(const LoopBSpline& b, const occ::handle<Geom2d_BSplineCurve>& curve) {
+    std::vector<SmoothSpan> out;
+    const bool rational = std::any_of(b.weights.begin(), b.weights.end(), [](double w) { return w != 1.0; });
+    try {
+        if (!b.periodic && b.knots.size() == 2) {
+            out.push_back(bezierSpan(b.poles, rational ? b.weights : std::vector<double>{}, b.knots.front(), b.knots.back()));
+            return out;
+        }
+        Geom2dConvert_BSplineCurveToBezierCurve pieces(curve);
+        NCollection_Array1<double> knots(1, pieces.NbArcs() + 1);
+        pieces.Knots(knots);
+        for (int i = 1; i <= pieces.NbArcs(); ++i) {
+            const occ::handle<Geom2d_BezierCurve> piece = pieces.Arc(i);
+            std::vector<PlanePoint> poles;
+            std::vector<double> weights;
+            for (int k = 1; k <= piece->NbPoles(); ++k) {
+                poles.push_back(pp(piece->Pole(k)));
+                if (rational) weights.push_back(piece->Weight(k));
+            }
+            out.push_back(bezierSpan(std::move(poles), std::move(weights), knots(i), knots(i + 1)));
+        }
+    } catch (const Standard_Failure&) {
+        out.clear();
+    } catch (const std::invalid_argument&) {
+        out.clear();
+    }
+    return out;
+}
 
 std::shared_ptr<PlaneCurve::Impl> bsplineImpl(const LoopBSpline& b, Type type) {
     const int n = static_cast<int>(b.poles.size());
@@ -120,6 +156,7 @@ std::shared_ptr<PlaneCurve::Impl> bsplineImpl(const LoopBSpline& b, Type type) {
     impl->periodic = b.periodic;
     impl->first = impl->bspline->FirstParameter();
     impl->last = impl->bspline->LastParameter();
+    impl->spans = bezierSpans(b, impl->bspline);
     return impl;
 }
 
@@ -178,6 +215,7 @@ PlaneCurve PlaneCurve::circle(PlanePoint center, double radius) {
     impl->center = center;
     impl->axisA = {radius, 0.0};
     impl->axisB = {0.0, radius};
+    impl->spans = {roundSpan(impl->center, impl->axisA, impl->axisB, impl->first, impl->last)};
     PlaneCurve c;
     c.impl = impl;
     return c;
@@ -196,6 +234,7 @@ PlaneCurve PlaneCurve::arc(PlanePoint center, double radius, double startAngle, 
     impl->center = center;
     impl->axisA = {radius * x.X(), radius * x.Y()};
     impl->axisB = {radius * y.X(), radius * y.Y()};
+    impl->spans = {roundSpan(impl->center, impl->axisA, impl->axisB, impl->first, impl->last)};
     PlaneCurve c;
     c.impl = impl;
     return c;
@@ -218,6 +257,7 @@ std::shared_ptr<PlaneCurve::Impl> ellipseImpl(const LoopEllipse& e) {
     impl->center = e.center;
     impl->axisA = {e.major * x.X(), e.major * x.Y()};
     impl->axisB = {e.minor * y.X(), e.minor * y.Y()};
+    impl->spans = {roundSpan(impl->center, impl->axisA, impl->axisB, impl->first, impl->last)};
     return impl;
 }
 
@@ -240,6 +280,7 @@ PlaneCurve PlaneCurve::ellipseArc(const LoopEllipse& e, double t0, double t1) {
     impl->periodic = false;
     impl->first = t0;
     impl->last = t1;
+    impl->spans = {roundSpan(impl->center, impl->axisA, impl->axisB, t0, t1)};
     PlaneCurve c;
     c.impl = impl;
     return c;
@@ -311,7 +352,17 @@ void PlaneCurve::box(double& x0, double& y0, double& x1, double& y1) const {
     b.Get(x0, y0, x1, y1);
 }
 
-std::vector<Hit> intersect(const PlaneCurve& a, const PlaneCurve& b, double touch, double cluster) {
+IntersectWork& intersectWork() {
+    static thread_local IntersectWork work;
+    return work;
+}
+
+std::vector<Hit> intersect(const PlaneCurve& a, const PlaneCurve& b, double touch, double cluster) { return meetingOf(a, b, touch, cluster).hits; }
+
+Meeting meetingOf(const PlaneCurve& a, const PlaneCurve& b, double touch, double cluster, bool search) {
+    IntersectWork& work = intersectWork();
+    ++work.pairs;
+    Meeting out;
     std::vector<Hit> hits;
     std::vector<double> gaps;
     const auto addHit = [&](double ta, double tb) {
@@ -344,6 +395,21 @@ std::vector<Hit> intersect(const PlaneCurve& a, const PlaneCurve& b, double touc
     } catch (const Standard_Failure&) {
         // Left to the extrema below.
     }
+    const auto sorted = [&] {
+        std::sort(hits.begin(), hits.end(), [](const Hit& x, const Hit& y) { return x.ta < y.ta; });
+        out.hits = std::move(hits);
+        return std::move(out);
+    };
+    // The search for touching places is a global optimisation, by far the dearest part of a sketch with many of these curves. It is left out
+    // where it is proven that the curves come this close at the places found above only.
+    if (!search && !work.searchAlways) {
+        const Contacts contacts =
+            nowhereElse({a.impl->spans, a.periodic() ? a.period() : 0.0}, {b.impl->spans, b.periodic() ? b.period() : 0.0}, hits, touch, cluster, work.piecePairs);
+        if (contacts == Contacts::Known) return sorted();
+        out.together = contacts == Contacts::Together;
+    }
+    out.searched = true;
+    ++work.searches;
     try {
         const Geom2dAPI_ExtremaCurveCurve ext(a.impl->curve, b.impl->curve, a.first(), a.last(), b.first(), b.last());
         for (int i = 1; i <= ext.NbExtrema(); ++i) {
@@ -355,8 +421,7 @@ std::vector<Hit> intersect(const PlaneCurve& a, const PlaneCurve& b, double touc
     } catch (const Standard_Failure&) {
         // Parallel or overlapping curves: their crossings and the ends of the common part came from the intersection.
     }
-    std::sort(hits.begin(), hits.end(), [](const Hit& x, const Hit& y) { return x.ta < y.ta; });
-    return hits;
+    return sorted();
 }
 
 std::vector<Hit> selfIntersect(const PlaneCurve& a, double cluster) {
@@ -434,25 +499,33 @@ std::vector<Hit> selfIntersectPieces(const LoopBSpline& b, double touch, double 
     const double ptol = 1e-9 * static_cast<double>(n);
     const auto wrap = [&](double t) { return t >= static_cast<double>(n) - ptol ? t - static_cast<double>(n) : t; };
     std::vector<Hit> hits;
-    for (std::size_t i = 0; i < n; ++i)
-        for (std::size_t j = i + 1; j < n; ++j) {
-            Piece& a = ps[i];
-            Piece& c = ps[j];
-            if (a.x0 > c.x1 + touch || c.x0 > a.x1 + touch || a.y0 > c.y1 + touch || c.y0 > a.y1 + touch) continue;
-            for (const Hit& h : intersect(curveOf(a), curveOf(c), touch, cluster)) {
-                // The joint two neighbouring pieces share is no crossing (j follows i, or i = 0 follows j = n - 1).
-                if (j == i + 1 && norm(sub(h.p, c.c[0])) <= cluster) continue;
-                if (i == 0 && j + 1 == n && norm(sub(h.p, a.c[0])) <= cluster) continue;
-                double ta = wrap(static_cast<double>(i) + h.ta), tb = wrap(static_cast<double>(j) + h.tb);
-                if (ta > tb) std::swap(ta, tb);
-                if (tb - ta <= ptol || static_cast<double>(n) - (tb - ta) <= ptol) continue;  // one place of the outline
-                // A joint lying on another piece is found from both pieces at the joint: one crossing.
-                bool known = false;
-                for (const Hit& k : hits)
-                    known = known || (std::abs(k.ta - ta) <= ptol && std::abs(k.tb - tb) <= ptol);
-                if (!known) hits.push_back({ta, tb, h.p});
+    // Where pieces run on top of each other, every pair is searched (see findRegions).
+    const auto collect = [&](bool search) {
+        hits.clear();
+        for (std::size_t i = 0; i < n; ++i)
+            for (std::size_t j = i + 1; j < n; ++j) {
+                Piece& a = ps[i];
+                Piece& c = ps[j];
+                if (a.x0 > c.x1 + touch || c.x0 > a.x1 + touch || a.y0 > c.y1 + touch || c.y0 > a.y1 + touch) continue;
+                const Meeting m = meetingOf(curveOf(a), curveOf(c), touch, cluster, search);
+                if (m.together) return false;
+                for (const Hit& h : m.hits) {
+                    // The joint two neighbouring pieces share is no crossing (j follows i, or i = 0 follows j = n - 1).
+                    if (j == i + 1 && norm(sub(h.p, c.c[0])) <= cluster) continue;
+                    if (i == 0 && j + 1 == n && norm(sub(h.p, a.c[0])) <= cluster) continue;
+                    double ta = wrap(static_cast<double>(i) + h.ta), tb = wrap(static_cast<double>(j) + h.tb);
+                    if (ta > tb) std::swap(ta, tb);
+                    if (tb - ta <= ptol || static_cast<double>(n) - (tb - ta) <= ptol) continue;  // one place of the outline
+                    // A joint lying on another piece is found from both pieces at the joint: one crossing.
+                    bool known = false;
+                    for (const Hit& k : hits)
+                        known = known || (std::abs(k.ta - ta) <= ptol && std::abs(k.tb - tb) <= ptol);
+                    if (!known) hits.push_back({ta, tb, h.p});
+                }
             }
-        }
+        return true;
+    };
+    if (!collect(false)) collect(true);
     std::sort(hits.begin(), hits.end(), [](const Hit& x, const Hit& y) { return x.ta != y.ta ? x.ta < y.ta : x.tb < y.tb; });
     return hits;
 }

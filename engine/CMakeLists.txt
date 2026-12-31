@@ -138,6 +138,7 @@ add_library(halfcube_engine_core STATIC
     src/model/placement.cpp
     src/model/profiles.cpp
     src/model/profile_curves.cpp
+    src/model/curve_contacts.cpp
     src/model/shape_tools.cpp
     src/model/profile_face.cpp
     src/model/extrude_ops.cpp
@@ -356,6 +357,7 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
         tests/unit/sketch_projected_curves_test.cpp
         tests/unit/model_test.cpp
         tests/unit/profiles_curves_test.cpp
+        tests/unit/curve_contacts_test.cpp
         tests/unit/face_extrude_test.cpp
         tests/unit/face_sketch_test.cpp
         tests/unit/analysis_test.cpp

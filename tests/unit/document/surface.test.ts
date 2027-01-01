@@ -59,7 +59,7 @@ describe("an appearance with pictures, coat and glow", () => {
   it.each<[string, Partial<Appearance>]>([
     ["a texture without a picture", { texture: { tileWidth: 1, tileHeight: 1, rotation: 0 } }],
     ["a tile of nothing", { texture: { ...wood, tileWidth: 0 } }],
-    ["a height without a relief", { texture: { ...wood, relief: undefined as never } }],
+    ["a height without a relief", { texture: { ...wood, relief: undefined } }],
     ["a relief without a height", { texture: { color: wood.color!, tileWidth: 1, tileHeight: 1, rotation: 0, relief: 1 } }],
     ["a wrong checksum", { texture: { ...wood, color: picture("a", { checksum: "../../x" }) } }],
     ["a coat above 1", { clearcoat: 1.5 }],

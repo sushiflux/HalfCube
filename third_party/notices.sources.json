@@ -13,9 +13,7 @@
   "npm": {
     "$comment": "Packages of package.json 'dependencies' (and their dependencies) must each belong to an entry below or be listed in notBundled with the reason. extraRoots are devDependencies whose code ends up in the bundle (and whose own dependencies are then shipped too). scripts/notices/verify-bundle.ts proves both against a real production build.",
     "extraRoots": ["react", "react-dom", "tailwindcss"],
-    "notBundled": {
-      "tslib": "Dependency of motion and framer-motion; no module of it is part of the production bundle (checked against the real build)."
-    }
+    "notBundled": {}
   },
   "entries": [
     {
@@ -580,10 +578,10 @@
       "from": {
         "kind": "static",
         "name": "Chromium",
-        "version": "156.0.8078.109",
+        "version": "156.0.8078.159",
         "license": "LicenseRef-Chromium-Third-Party-Notices",
         "source": "https://chromium.googlesource.com/chromium/src",
-        "requires": [{ "kind": "npm-installed", "package": "electron", "version": "45.5.0", "because": "Chromium 156.0.8078.109 is the Chromium of Electron 45.5.0 (process.versions.chrome); check the value here after every Electron update" }]
+        "requires": [{ "kind": "npm-installed", "package": "electron", "version": "45.8.3", "because": "Chromium 156.0.8078.159 is the Chromium of Electron 45.8.3 (process.versions.chrome); check the value here after every Electron update" }]
       },
       "licenseLabel": { "de": "gemischt, je Teilkomponente", "en": "mixed, per component" },
       "purpose": { "de": "Darstellung der Oberfläche (steckt in Electron)", "en": "Renders the interface (part of Electron)" },

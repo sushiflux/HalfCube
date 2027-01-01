@@ -114,7 +114,6 @@ export class OffsetTool extends BaseTool {
     }
   }
 
-  private cursor: Pointer | null = null;
   private picked: Picked | null = null;
   private toward: P | null = null;
   private hovered: { curve: string; chainOn: boolean; view: SketchView; ids: string[] } | null = null;
@@ -239,7 +238,6 @@ export class OffsetTool extends BaseTool {
   // ------------------------------------------------------------------------------------------------ pointer and keys
 
   override hover(pointer: Pointer): void {
-    this.cursor = pointer;
     if (this.picked) {
       this.toward = pointer.at;
       return;
@@ -262,7 +260,6 @@ export class OffsetTool extends BaseTool {
 
   override async down(pointer: Pointer): Promise<void> {
     if (this.working) return;
-    this.cursor = pointer;
     if (this.picked) {
       this.toward = pointer.at;
       await this.commit();

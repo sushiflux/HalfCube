@@ -82,7 +82,6 @@ export class PatternEditTool extends BaseTool {
   /** The fields of the open pattern (those of the rectangular or those of the circular pattern); none before a pattern is opened. */
   override typed: TypedFields | null = null;
   private opened: Opened | null = null;
-  private cursor: Pointer | null = null;
   private working = false;
 
   constructor(ctx: ToolContext) {
@@ -340,10 +339,6 @@ export class PatternEditTool extends BaseTool {
 
   // ------------------------------------------------------------------------------------------------ pointer
 
-  override hover(pointer: Pointer): void {
-    this.cursor = pointer;
-  }
-
   /** The key of the place whose marker the pointer is on, or null. */
   private markerAt(o: Opened, pointer: Pointer): string | null {
     const pxPerMm = this.ctx.pxPerMm();
@@ -360,7 +355,6 @@ export class PatternEditTool extends BaseTool {
 
   override async down(pointer: Pointer): Promise<void> {
     if (this.working) return;
-    this.cursor = pointer;
     const o = this.opened;
     if (!o) {
       // Choosing: an element of a pattern opens it (anything else does nothing).

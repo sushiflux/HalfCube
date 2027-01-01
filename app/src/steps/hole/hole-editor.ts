@@ -68,14 +68,12 @@ export class HoleEditor {
   private draft: HoleDraft;
   private readonly listeners = new Set<() => void>();
   private readonly deps: HoleEditorDeps;
-  private readonly start: HoleStart;
   /** Answer for the current values (replaced on every set). */
   private latest: Promise<LatestResult<Reply<"model.sync">>> | null = null;
   private closed = false;
 
   constructor(deps: HoleEditorDeps, start: HoleStart) {
     this.deps = deps;
-    this.start = start;
     this.featureId = start.feature.id;
     this.draft = start.draft;
     this.view = { featureId: start.feature.id, name: start.feature.name, step: null, pending: false };

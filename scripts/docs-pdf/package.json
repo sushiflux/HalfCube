@@ -9,8 +9,8 @@
     "node": ">=24"
   },
   "dependencies": {
-    "marked": "^18.3.0",
-    "mermaid": "^12.3.0"
+    "marked": "^18.4.5",
+    "mermaid": "^13.0.0"
   },
   "devDependencies": {
     "pdfjs-dist": "^6.5.438"

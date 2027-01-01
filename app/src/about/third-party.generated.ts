@@ -645,7 +645,7 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "id": "motion",
     "group": "ui",
     "name": "Motion (Framer Motion)",
-    "version": "14.14.0",
+    "version": "15.1.0",
     "license": "MIT",
     "copyright": [
       "Copyright (c) 2024 [Motion](https://motion.dev) B.V.",
@@ -703,7 +703,7 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "id": "vite",
     "group": "ui",
     "name": "Vite",
-    "version": "8.4.0",
+    "version": "8.4.6",
     "license": "MIT",
     "copyright": [
       "Copyright (c) 2019-present, VoidZero Inc. and Vite contributors"
@@ -723,7 +723,7 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "id": "rolldown",
     "group": "ui",
     "name": "Rolldown",
-    "version": "1.3.4",
+    "version": "1.6.0",
     "license": "MIT",
     "copyright": [
       "Copyright (c) 2024-present VoidZero Inc. & Contributors"
@@ -854,7 +854,7 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "id": "electron",
     "group": "shell",
     "name": "Electron",
-    "version": "45.5.0",
+    "version": "45.8.3",
     "license": "MIT",
     "copyright": [
       "Copyright (c) Electron contributors",
@@ -871,7 +871,7 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "id": "chromium",
     "group": "shell",
     "name": "Chromium",
-    "version": "156.0.8078.109",
+    "version": "156.0.8078.159",
     "license": "LicenseRef-Chromium-Third-Party-Notices",
     "licenseLabel": {
       "de": "gemischt, je Teilkomponente",

@@ -341,9 +341,9 @@ const reflectDir = (i: Vec3, n: Vec3): Vec3 => {
 };
 
 /**
- * The share of the reflected picture a pixel shows, the same way three.js SSRNode (mirror mode) weighs it: the surface's strength,
- * times a Fresnel-like term (dot(I, R) + 1) / 2 that is 0 for a head-on view and 1 at grazing angles, times (1 - d / reach)² for the
- * distance d of the hit from the surface plane. `incident` is the unit view ray towards the surface, `normal` the unit surface normal,
+ * The share of the reflected picture a pixel shows, as three-quality.ts weighs it: the surface's strength, times a Fresnel-like
+ * term (dot(I, R) + 1) / 2 that is 0 for a head-on view and 1 at grazing angles, times (1 - d / reach)² for the distance d of the hit from
+ * the surface plane (the fade of three.js SSRNode, mirror mode). `incident` is the unit view ray towards the surface, `normal` the unit surface normal,
  * `hitDistance` the distance from the surface point to the hit point (0 = no hit). The composite needs it to fade the surface by the
  * same share the reflection is added with: shown = surface * (1 - w) + reflection * w.
  */

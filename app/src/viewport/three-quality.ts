@@ -8,12 +8,12 @@
 //  2. the scene into the MSAA 4x target; with ambient occlusion on, the soft light of every lit body is multiplied by GTAO's result
 //     (three.js GTAONode, computed from pass 1 inside this pass), at the theme's strength and only at rest;
 //  3. reflections (three.js SSRNode, mirror mode) traced from this frame's own depth, normals and colours: never from an earlier
-//     frame and never through motion vectors; mixed in by the share SSRNode weighs them with (graphics.ts, reflectionWeight);
+//     frame and never through motion vectors; mixed in by the share of graphics.ts, reflectionWeight;
 //  4. the running average: acc = mix(acc, frame, 1 / (k + 1)), equal weights for every sample (sample 0 has weight 1);
 //  5. output of the running average to the screen with the renderer's colour conversion.
 // Every colour, strength and reach comes from the theme's lighting values; this file only wires them.
 import * as THREE from "three/webgpu";
-import { builtinAOContext, dot, Fn, float, getViewPosition, materialReference, max, mix, mrt, normalView, normalize, reflect, screenUV, select, texture, uniform, uv, vec3, vec4 } from "three/tsl";
+import { builtinAOContext, dot, Fn, float, getViewPosition, materialReference, mix, mrt, normalView, normalize, reflect, screenUV, select, texture, textureSize, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import GTAONode from "three/addons/tsl/display/GTAONode.js";
 import SSRNode from "three/addons/tsl/display/SSRNode.js";
 
@@ -34,14 +34,46 @@ type Camera = THREE.PerspectiveCamera | THREE.OrthographicCamera;
  */
 const EVERY_SAMPLE = "render";
 
+/** Where GTAO begins to look for what hides the light, as a share of its radius. */
+const AO_START = 1 / 16;
+
+/**
+ * The depth of the view as GTAO reads it. GTAO looks for what hides the light from a place along lines that begin right next to it; there, at the contour of a curved
+ * or sharp-edged body, lies the splinter of a pixel of a face seen edge-on, and it would draw a dark rim around the body. So the places nearer than `start` pixels
+ * are given as empty, which GTAO passes over.
+ */
+function occlusionDepth(map: THREE.DepthTexture, reversed: boolean, start: FloatNode): THREE.TextureNode {
+  const depth = texture(map), empty = float(reversed ? 0 : 1);
+  const sample = (at: THREE.Node<"vec2">): Vec4Node => {
+    const pixels = at.sub(uv()).mul(vec2(textureSize(depth, 0))).length();
+    return vec4(select(pixels.greaterThan(0).and(pixels.lessThan(start)), empty, texture(map, at).x));
+  };
+  return Object.assign(depth, { sample });
+}
+
 /** GTAO that draws only while the view is at rest and takes its rotation of the sampling directions from the rest sample index. */
 class RestGTAONode extends GTAONode {
   active = false;
-  sample = 0;
+  restSample = 0;
+  private readonly origin = new THREE.Matrix4();
+  private readonly projection = new THREE.Matrix4();
+  private readonly projectionInverse = new THREE.Matrix4();
 
   constructor(...of: ConstructorParameters<typeof GTAONode>) {
     super(...of);
     this.updateBeforeType = EVERY_SAMPLE;
+  }
+
+  /**
+   * In the parallel projection: puts the origin GTAO measures depths from at the zoom distance, where the eye of the perspective is; the camera stands `setback` mm
+   * behind it (camera.ts, orthographicDepthRange). GTAO lifts every point towards the eye by a share of its depth, and from that far the lift would change the
+   * occlusion near the bodies.
+   */
+  measureFrom(camera: Camera, setback: number): void {
+    if (!(camera instanceof THREE.OrthographicCamera)) return;
+    const own = this as unknown as Record<"_cameraProjectionMatrix" | "_cameraProjectionMatrixInverse", { value: THREE.Matrix4 }>;
+    own._cameraProjectionMatrix.value = this.projection.copy(camera.projectionMatrix).multiply(this.origin.makeTranslation(0, 0, -setback));
+    own._cameraProjectionMatrixInverse.value = this.projectionInverse.copy(this.projection).invert();
   }
 
   override updateBefore(frame: THREE.NodeFrame): boolean | undefined {
@@ -50,49 +82,24 @@ class RestGTAONode extends GTAONode {
     if (!this.active) return false;
     // GTAO varies its directions by frame number for temporal filtering; the rest sample index makes that deterministic, so the
     // equal-weight average of the rest frames smooths its noise the same way every time.
-    return super.updateBefore({ renderer: frame.renderer, frameId: this.sample } as unknown as THREE.NodeFrame);
+    return super.updateBefore({ renderer: frame.renderer, frameId: this.restSample } as unknown as THREE.NodeFrame);
   }
 }
 
 /**
- * SSR that draws only while the view is at rest (each rest frame traces its own reflections), as a plain mirror: no roughness blur,
- * and never fed with an earlier frame. SSRNode's shader reads `float(roughnessNode)` (a null node does not compile), so it gets a
- * constant 0; with a roughness node SSRNode would also blur into five mip levels every frame, which a mirror does not need, so the
- * blur passes are skipped and the unblurred texture is used.
+ * SSR that draws only while the view is at rest (each rest frame traces its own reflections), as a plain mirror: without a roughness node SSRNode blurs nothing. Its
+ * result is the mirrored colour times how much of it is there, and that share in the alpha.
  */
 class RestSSRNode extends SSRNode {
   active = false;
 
-  constructor(colour: THREE.Node, depth: THREE.Node, normal: THREE.Node<"vec3">, camera: Camera, metalness: FloatNode) {
-    super(colour as never, depth as never, normal, { camera, metalnessNode: metalness, roughnessNode: float(0), reflectNonMetals: true });
+  constructor(colour: THREE.Node, depth: THREE.Node, normal: THREE.Node<"vec3">, camera: Camera) {
+    super(colour as never, depth as never, normal, { camera, reflectNonMetals: true });
     this.updateBeforeType = EVERY_SAMPLE;
   }
 
   override updateBefore(frame: THREE.NodeFrame): boolean | undefined {
-    if (!this.active) return undefined;
-    // SSRNode.updateBefore renders one blur pass per mip level of its blur target after the reflections; with no levels listed it
-    // renders none. (The roughness node must stay set: the reflection shader is compiled lazily inside this very call.)
-    const blur = (this as unknown as { _blurRenderTarget: THREE.RenderTarget })._blurRenderTarget.texture;
-    const mipmaps = blur.mipmaps;
-    blur.mipmaps = [];
-    try {
-      return super.updateBefore(frame);
-    } finally {
-      blur.mipmaps = mipmaps;
-    }
-  }
-
-  /** The traced reflections of this frame, unblurred. */
-  override getTextureNode(): THREE.TextureNode {
-    return (this as unknown as { _textureNode: THREE.TextureNode })._textureNode;
-  }
-
-  /**
-   * SSRNode can fold in an earlier frame's reflections reprojected through a velocity buffer (setHistory). The rest pipeline never
-   * does that: every frame's reflections come from that frame's own depth, normals and colours alone.
-   */
-  override setHistory(): this {
-    throw new Error("The rest pipeline computes reflections from the current frame only; SSR history is not used.");
+    return this.active ? super.updateBefore(frame) : undefined;
   }
 }
 
@@ -100,6 +107,8 @@ class RestSSRNode extends SSRNode {
 interface CameraEffects {
   camera: Camera;
   ao: RestGTAONode;
+  /** occlusionDepth, start. */
+  aoStart: THREE.UniformNode<"float", number>;
   /** The renderer's context plus "multiply the soft light by the occlusion" (built for the renderer's context it was made from). */
   aoContext: THREE.ContextNode<unknown> | null;
   aoBase: THREE.ContextNode<unknown> | null;
@@ -113,6 +122,10 @@ export interface PipelineFrame {
   camera: Camera;
   /** "motion" draws straight to the screen without effects; "rest" one more sample; "present" only shows the current image again. */
   kind: "motion" | "rest" | "present";
+  /** The zoom distance, in mm. */
+  viewDistance: number;
+  /** How far the camera stands behind the zoom distance, in mm (0 in the perspective). */
+  setback: number;
   weight: number;
   sample: number;
   ambientOcclusion: boolean;
@@ -175,11 +188,12 @@ export class RestPipeline {
   private effectsFor(camera: Camera): CameraEffects {
     let e = this.effects.get(camera);
     if (e) return e;
-    const depth = texture(this.preTarget.depthTexture!);
+    const aoStart = uniform(0);
+    const depth = occlusionDepth(this.preTarget.depthTexture!, this.renderer.reversedDepthBuffer, aoStart);
     const normals = texture(this.preTarget.texture);
     const ao = new RestGTAONode(depth, normals, camera);
     ao.useTemporalFiltering = true;
-    e = { camera, ao, aoContext: null, aoBase: null, ssr: null, accumulate: new Map() };
+    e = { camera, ao, aoStart, aoContext: null, aoBase: null, ssr: null, accumulate: new Map() };
     this.effects.set(camera, e);
     return e;
   }
@@ -188,7 +202,7 @@ export class RestPipeline {
     if (e.ssr) return e.ssr;
     const normals = texture(this.preTarget.texture);
     // SSRNode samples the normal node at other points too, so it gets the texture itself (it reads .rgb of it).
-    const ssr = new RestSSRNode(texture(this.sceneTarget.texture), texture(this.preTarget.depthTexture!), normals as unknown as THREE.Node<"vec3">, e.camera, normals.w);
+    const ssr = new RestSSRNode(texture(this.sceneTarget.texture), texture(this.preTarget.depthTexture!), normals as unknown as THREE.Node<"vec3">, e.camera);
     e.ssr = ssr;
     return ssr;
   }
@@ -202,19 +216,15 @@ export class RestPipeline {
     if (reflections) {
       const ssr = this.ssrFor(e);
       const hit = ssr.getTextureNode() as unknown as Vec4Node;
-      // The share SSRNode weighed the reflection with, reconstructed at this pixel (graphics.ts, reflectionWeight): the surface fades
-      // by the same share, so a reflection can darken as well as brighten.
+      // SSRNode gives the mirrored colour with its fade towards the reach in the alpha; how strongly the surface mirrors at this angle is added here (graphics.ts,
+      // reflectionWeight). The surface fades by the same share, so a reflection can darken as well as brighten.
       const pre = texture(this.preTarget.texture);
       const d = texture(this.preTarget.depthTexture!).x as unknown as FloatNode;
       const viewPos = getViewPosition(uv(), d, uniform(e.camera.projectionMatrixInverse));
-      const n = normalize(pre.xyz);
       const incident = e.camera instanceof THREE.PerspectiveCamera ? normalize(viewPos) : vec3(0, 0, -1);
-      const r = reflect(incident, n);
-      const fresnel = dot(incident, r).add(1).div(2);
-      const planeDistance = hit.w.mul(max(dot(r, n), 0));
-      const ratio = max(float(1).sub(planeDistance.div(ssr.maxDistance)), 0);
-      const w = select(hit.w.greaterThan(0), pre.w.mul(fresnel).mul(ratio).mul(ratio).min(1), float(0)) as unknown as FloatNode;
-      const mixed = vec4(sceneColour.xyz.mul(float(1).sub(w)).add(hit.xyz), sceneColour.w);
+      const strength = pre.w.mul(dot(incident, reflect(incident, normalize(pre.xyz))).add(1).div(2));
+      const w = select(hit.w.greaterThan(0), strength, float(0)) as unknown as FloatNode;
+      const mixed = vec4(sceneColour.xyz.mul(float(1).sub(w.mul(hit.w))).add(hit.xyz.mul(w)), sceneColour.w);
       frame = select(this.ssrOn.greaterThan(0.5), mixed, sceneColour);
     }
     const material = new THREE.NodeMaterial();
@@ -268,9 +278,13 @@ export class RestPipeline {
       if (ao || ssr) this.renderPrepass(f.camera);
       last.prepass = ao || ssr;
 
-      e.ao.sample = f.sample;
+      e.ao.restSample = f.sample;
       e.ao.radius.value = f.aoRadiusMm;
       e.ao.thickness.value = f.aoRadiusMm;
+      e.ao.measureFrom(f.camera, f.setback);
+      // A length at the target of the view in pixels: the second column of the projection, over the distance in the perspective.
+      const pixelsPerMm = ((f.camera.projectionMatrix.elements[5] / (f.camera instanceof THREE.OrthographicCamera ? 1 : f.viewDistance)) * this.sceneTarget.height) / 2;
+      e.aoStart.value = AO_START * f.aoRadiusMm * pixelsPerMm;
       last.ao = ao;
 
       r.setRenderTarget(this.sceneTarget);

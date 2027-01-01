@@ -629,7 +629,7 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "id": "three",
     "group": "ui",
     "name": "three.js",
-    "version": "0.187.0",
+    "version": "0.188.0",
     "license": "MIT",
     "copyright": [
       "Copyright © 2010-2026 three.js authors"
@@ -819,7 +819,7 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "id": "exr-reader",
     "group": "ui",
     "name": "TinyEXR, OpenEXR",
-    "version": "three.js 0.187.0",
+    "version": "three.js 0.188.0",
     "license": "BSD-3-Clause",
     "copyright": [
       "Copyright (c) 2014 - 2017, Syoyo Fujita",

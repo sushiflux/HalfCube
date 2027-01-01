@@ -103,10 +103,13 @@ export class SurfaceNodes {
     const tiling = { cos: lies.x, sin: lies.y, across: lies.z, up: lies.w } as unknown as Tiling<FloatNode>;
     const n = parts(normal);
     const sides = boxSides(NODES, parts(point), n, tiling);
+    // One reference for all sides of a kind: each reference takes a place for a picture of its own in the shader, and a graphics card has few of them.
+    const picture = (kind: Kind): { sample: (at: unknown) => Vec4Node } => materialReference(MAPS[kind], "texture") as unknown as { sample: (at: unknown) => Vec4Node };
+    const pictures = { color: picture("color"), roughness: picture("roughness"), slope: picture("slope") };
     const lookup = (kind: Kind, side: BoxSide<FloatNode>): Vec4Node => {
       // The uppermost row of a picture comes first, so the place in the texture runs down.
       const at = vec3(side.u, side.v.negate(), 0).xy;
-      return (materialReference(MAPS[kind], "texture") as unknown as { context: (c: object) => Vec4Node }).context({ getUV: () => at });
+      return pictures[kind].sample(at);
     };
     const blended = (kind: Kind): Vec4Node => {
       const [x, y, z] = sides.map((s) => lookup(kind, s).mul(s.weight));

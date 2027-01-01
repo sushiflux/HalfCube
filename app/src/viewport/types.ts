@@ -527,8 +527,8 @@ export interface ViewportOptions {
    */
   picture?: PictureSize;
   /**
-   * Performance tests only (the long test of the view, `viewport-perf.spec.ts`): the renderer records GPU timestamps of every render pass
-   * (three.js `trackTimestamp`; WebGPU feature "timestamp-query", WebGL 2 extension EXT_disjoint_timer_query_webgl2). Costs a little GPU
+   * Performance tests only (the long test of the view, `viewport-perf.spec.ts`): perfFrames measures the GPU time of its frames
+   * (three.js GPUTimer; WebGPU feature "timestamp-query", WebGL 2 extension EXT_disjoint_timer_query_webgl2). Costs a little GPU
    * time per pass, so the program never sets it. BackendInfo.gpuTiming says whether the device really records them.
    */
   gpuTiming?: boolean;

@@ -385,7 +385,7 @@ async function createRenderer(canvas: HTMLCanvasElement, requested: RendererRequ
   const adapterPromise = requested === "auto" ? describeAdapter() : Promise.resolve(null);
   // A reversed float depth buffer on both backends (depth.ts); the WebGL 2 backend falls back to the normal one without
   // EXT_clip_control (WebGLBackend.js), which BackendInfo.reversedDepth reports. GPU timestamps only for the performance tests.
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: requested === "webgl2", reversedDepthBuffer: true, trackTimestamp: gpuTiming });
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: requested === "webgl2", reversedDepthBuffer: true });
   renderer.setPixelRatio(pixelRatioNow());
   await renderer.init();
   // The ground shadow (graphics option) uses soft shadow maps; nothing casts a shadow until it is switched on.
@@ -409,8 +409,7 @@ async function createRenderer(canvas: HTMLCanvasElement, requested: RendererRequ
     webglRenderer,
     reversedDepth: renderer.reversedDepthBuffer === true,
     initMs: performance.now() - t0,
-    // The WebGL 2 backend keeps the flag without the timer extension and then records nothing (WebGLBackend.js, `disjoint`).
-    gpuTiming: (renderer.backend as unknown as { trackTimestamp?: boolean }).trackTimestamp === true && (backend === "WebGPU" || (renderer.backend as unknown as { disjoint?: unknown }).disjoint !== null && (renderer.backend as unknown as { disjoint?: unknown }).disjoint !== undefined),
+    gpuTiming: gpuTiming && (renderer.backend as unknown as { hasTimestamp: boolean }).hasTimestamp,
   };
   return { renderer, info };
 }
@@ -2536,27 +2535,25 @@ class ThreeViewport implements PictureViewport {
    * (null without ViewportOptions.gpuTiming, or when the device recorded none). The frame loop draws nothing meanwhile.
    */
   async perfFrames(path: readonly ViewState[]): Promise<{ cpuMs: number[]; wallMs: number[]; gpuMs: (number | null)[] }> {
-    const backend = this.renderer.backend as unknown as { isWebGPUBackend?: boolean; gl?: WebGL2RenderingContext; device?: GPUDevice; timestampQueryPool?: Record<string, { timestamps?: Map<string, number>; queryOffsets?: Map<string, number> } | undefined> };
+    const backend = this.renderer.backend as unknown as { isWebGPUBackend?: boolean; gl?: WebGL2RenderingContext; device?: GPUDevice };
     const finish = async (): Promise<void> => {
       if (backend.isWebGPUBackend && backend.device) await backend.device.queue.onSubmittedWorkDone();
       else if (backend.gl) backend.gl.readPixels(0, 0, 1, 1, backend.gl.RGBA, backend.gl.UNSIGNED_BYTE, new Uint8Array(4));
     };
-    const timed = this.backendInfo.gpuTiming === true;
-    // The sum of the render passes recorded since the last call (three.js keeps them per pass id until the next resolve).
+    const timer = this.backendInfo.gpuTiming === true ? new THREE.GPUTimer(this.renderer) : null;
     const readGpu = async (): Promise<number | null> => {
-      const pool = backend.timestampQueryPool?.render;
-      if (!timed || !pool || (pool.queryOffsets?.size ?? 0) === 0) return null;
-      await this.renderer.resolveTimestampsAsync("render");
-      let sum = 0;
-      for (const v of pool.timestamps?.values() ?? []) sum += v;
-      return sum;
+      if (!timer) return null;
+      const time = timer.end();
+      // Read at once and not with the next picture of the screen: the frames follow each other without a pause.
+      (this.renderer.backend as unknown as { resolveTimestamps(): void }).resolveTimestamps();
+      return (await time)?.delta ?? null;
     };
     const cpuMs: number[] = [], wallMs: number[] = [], gpuMs: (number | null)[] = [];
     this.perfRunning = true;
     try {
       await finish();
-      await readGpu();
       for (const view of path) {
+        timer?.begin();
         const t0 = performance.now();
         this.view = this.held(withProjection(view, this.projection));
         this.sketchLayerImpl.cameraChanged();
@@ -4071,6 +4068,8 @@ class ThreeViewport implements PictureViewport {
       this.pipeline.render({
         camera: cam,
         kind: plan.kind,
+        viewDistance: view.distance,
+        setback: distance(this.renderOrigin, view.target) - view.distance,
         weight: rest ? rest.weight : 1,
         sample: rest ? rest.sample : 0,
         // Of a single picture nobody sees the samples on the way.

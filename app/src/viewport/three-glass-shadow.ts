@@ -66,6 +66,14 @@ class GlassShadowNode extends THREE.ShadowNode {
     };
   }
 
+  /** The map of this light is its colour: three.js gives a shadow map none unless the shadows of the whole view let coloured light through. */
+  setupRenderTarget(shadow: THREE.DirectionalLightShadow, builder: unknown): { shadowMap: THREE.RenderTarget; depthTexture: THREE.DepthTexture } {
+    const { width, height } = shadow.mapSize, depthTexture = new THREE.DepthTexture(width, height);
+    const shadowMap = (builder as { createRenderTarget: (w: number, h: number, options: object) => THREE.RenderTarget }).createRenderTarget(width, height, { count: 1, depthTexture });
+    shadowMap.texture.name = "Glass shadow";
+    return { shadowMap, depthTexture };
+  }
+
   /** The light that is left at a place of the ground. Nothing that receives the shadow lies before the glass, so no depth is compared. */
   setupShadowFilter(_builder: unknown, { shadowTexture, shadowCoord, shadow }: FilterInputs): FloatNode {
     const size = reference("mapSize", "vec2", shadow) as unknown as Vec2Node, radius = reference("radius", "float", shadow) as unknown as FloatNode;

@@ -16,6 +16,7 @@ import * as THREE from "three/webgpu";
 import { clearcoat, clearcoatRoughness, float, materialReference, max, min, mix, normalViewGeometry, positionViewDirection, select, uniform, vec3, vec4 } from "three/tsl";
 import { GLASS, milkOf, softEdge } from "./glass.ts";
 import { TONE_DESATURATION, TONE_KNEE } from "./graphics.ts";
+import { BodyEnvironmentNode, BodyLightingModel } from "./three-body-light.ts";
 import { glassOutput, makeGlassValues, type GlassValues, type RoomUniforms } from "./three-glass.ts";
 import { nodesAlone, plainSurface, type SurfaceMaps, type SurfaceNodes, type SurfaceValues } from "./three-surface.ts";
 import type { GlassKind } from "../materials/glass.ts";
@@ -175,7 +176,12 @@ export class BodyMaterial extends THREE.MeshStandardNodeMaterial {
   }
 
   override setupLightingModel(): THREE.PhysicalLightingModel {
-    return this.hcCoat > 0 ? new THREE.PhysicalLightingModel(true) : super.setupLightingModel();
+    return new BodyLightingModel(this.hcCoat > 0);
+  }
+
+  override setupEnvironment(builder: THREE.NodeBuilder): THREE.EnvironmentNode | null {
+    const environment = super.setupEnvironment(builder);
+    return environment && new BodyEnvironmentNode(environment.envNode);
   }
 
   override setupVariants(builder: THREE.NodeBuilder): void {

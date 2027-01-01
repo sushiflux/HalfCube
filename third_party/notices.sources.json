@@ -537,12 +537,12 @@
       "from": {
         "kind": "static",
         "name": "TinyEXR, OpenEXR",
-        "version": "three.js 0.187.0",
+        "version": "three.js 0.188.0",
         "license": "BSD-3-Clause",
         "source": "https://github.com/syoyo/tinyexr",
         "files": [{ "path": "third_party/licenses/exr-reader-LICENSE", "sha256": "52b9e092acd0d1fc98ba14b5f803e10339b15e005fcac12f3766cd955b066fcb" }],
         "requires": [
-          { "kind": "npm-installed", "package": "three", "version": "0.187.0", "because": "the texts are copied from the head of examples/jsm/loaders/EXRLoader.js of this version" },
+          { "kind": "npm-installed", "package": "three", "version": "0.188.0", "because": "the texts are copied from the head of examples/jsm/loaders/EXRLoader.js of this version" },
           { "kind": "contains", "file": "node_modules/three/examples/jsm/loaders/EXRLoader.js", "text": "Copyright (c) 2014 - 2017, Syoyo Fujita" }
         ]
       },

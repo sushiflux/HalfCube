@@ -6,6 +6,7 @@ import * as THREE from "three/webgpu";
 import { BodyBatches } from "../../../app/src/viewport/three-batch.ts";
 import { BodyMaterial, type ToneUniforms } from "../../../app/src/viewport/three-body-material.ts";
 import { makeRoomUniforms } from "../../../app/src/viewport/three-glass.ts";
+import { disposeGlassShadowLight, makeGlassShadowLight } from "../../../app/src/viewport/three-glass-shadow.ts";
 import type { SurfaceMaps } from "../../../app/src/viewport/three-surface.ts";
 import { PhotoSurroundings } from "../../../app/src/viewport/three-surroundings.ts";
 
@@ -101,6 +102,26 @@ describe("the shaders of a body with pictures", () => {
     const seen = (c: typeof plain): number => picturesIn(shaderOf(c.material, c.geometry)), thrown = (c: typeof plain): number => picturesIn(shaderOf(shadowOf(c.material), c.geometry));
     expect(seen(pictured)).toBe(seen(plain) + 3);
     expect(thrown(pictured)).toBeLessThanOrEqual(thrown(plain));
+  });
+});
+
+describe("the light of the sky", () => {
+  it("is spread over a body and not mirrored in it", () => {
+    const { fragmentShader } = shaderOf(bodyMaterial(null));
+    expect(fragmentShader).toMatch(/\birradiance = \( irradiance \+/);
+    expect(fragmentShader).not.toMatch(/\bradiance = \( radiance \+/);
+  });
+});
+
+describe("the shadow of glass", () => {
+  it("has a colour in its map, which holds how much light is taken away", () => {
+    const light = makeGlassShadowLight();
+    const node = (light.shadow as unknown as { shadowNode: { setupRenderTarget(shadow: THREE.LightShadow, builder: object): { shadowMap: THREE.RenderTarget } } }).shadowNode;
+    const { shadowMap } = node.setupRenderTarget(light.shadow, { renderer, createRenderTarget: (width: number, height: number, options: object) => new THREE.RenderTarget(width, height, options) });
+    expect(shadowMap.textures).toHaveLength(1);
+    expect(shadowMap.texture.format).toBe(THREE.RGBAFormat);
+    shadowMap.dispose();
+    disposeGlassShadowLight(light);
   });
 });
 

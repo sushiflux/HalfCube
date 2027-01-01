@@ -648,10 +648,10 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "version": "15.1.0",
     "license": "MIT",
     "copyright": [
-      "Copyright (c) 2024 [Motion](https://motion.dev) B.V.",
-      "Copyright (c) 2018 Framer B.V."
+      "Copyright (c) 2018 Framer B.V.",
+      "Copyright (c) 2024 [Motion](https://motion.dev) B.V."
     ],
-    "source": "https://github.com/motiondivision/motion",
+    "source": "https://github.com/motiondivision/motion/",
     "purpose": {
       "de": "Animationen der Oberfläche",
       "en": "Animations of the interface"

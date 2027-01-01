@@ -1,10 +1,10 @@
 ==============================================================================
-motion 15.1.0, motion-dom 15.1.0, motion-utils 15.0.4
+framer-motion 15.1.0
 ==============================================================================
 
 The MIT License (MIT)
 
-Copyright (c) 2024 [Motion](https://motion.dev) B.V.
+Copyright (c) 2018 Framer B.V.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -25,12 +25,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-framer-motion 15.1.0
+motion-dom 15.1.0, motion-utils 15.0.4
 ==============================================================================
 
 The MIT License (MIT)
 
-Copyright (c) 2018 Framer B.V.
+Copyright (c) 2024 [Motion](https://motion.dev) B.V.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

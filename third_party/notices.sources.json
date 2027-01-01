@@ -13,7 +13,7 @@
   "npm": {
     "$comment": "Packages of package.json 'dependencies' (and their dependencies) must each belong to an entry below or be listed in notBundled with the reason. extraRoots are devDependencies whose code ends up in the bundle (and whose own dependencies are then shipped too). scripts/notices/verify-bundle.ts proves both against a real production build.",
     "extraRoots": ["react", "react-dom", "tailwindcss"],
-    "notBundled": {}
+    "notBundled": { "motion": "only passes on the code of framer-motion, which has its own entry; nothing of the package itself is in the bundle" }
   },
   "entries": [
     {
@@ -412,7 +412,7 @@
     {
       "id": "motion",
       "group": "ui",
-      "from": { "kind": "npm", "packages": ["motion", "framer-motion", "motion-dom", "motion-utils"], "main": "motion" },
+      "from": { "kind": "npm", "packages": ["framer-motion", "motion-dom", "motion-utils"], "main": "framer-motion" },
       "name": "Motion (Framer Motion)",
       "purpose": { "de": "Animationen der Oberfläche", "en": "Animations of the interface" }
     },

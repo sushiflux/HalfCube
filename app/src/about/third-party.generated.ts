@@ -662,7 +662,7 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "id": "fontkit",
     "group": "ui",
     "name": "fontkit",
-    "version": "3.0.0",
+    "version": "3.1.1",
     "license": "MIT",
     "copyright": [
       "Copyright (c) 2014-present Devon Govett",

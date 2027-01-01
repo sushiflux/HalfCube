@@ -7,7 +7,7 @@
 //   app/src/ui/wordmark.generated.ts                              the outlines for the program's `Wordmark` component
 //   installer/setup/Ui/WordmarkOutline.generated.cs               the outlines for the .NET setup (GraphicsPath data)
 //
-// Needs fontkit (MIT, 3.0.0), a regular dependency of the project (the program reads font outlines with it too), so
+// Needs fontkit (MIT, 3.1.1), a regular dependency of the project (the program reads font outlines with it too), so
 // `npm install` is enough; then run `node scripts/make-wordmark.mjs`. The product name and slug come from
 // branding/branding.json.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

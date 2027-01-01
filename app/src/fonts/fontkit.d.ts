@@ -1,4 +1,4 @@
-// The part of fontkit 3.0.0 the program uses (the package ships no types). Only what fonts/outline.ts calls is declared.
+// The part of fontkit 3.1.1 the program uses. Only what fonts/outline.ts calls is declared.
 declare module "fontkit" {
   export interface PathCommand {
     command: "moveTo" | "lineTo" | "quadraticCurveTo" | "bezierCurveTo" | "closePath";

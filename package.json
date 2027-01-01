@@ -48,7 +48,7 @@
     "make:theme-css": "node tests/unit/theme/generate-css.ts"
   },
   "dependencies": {
-    "fontkit": "3.0.0",
+    "fontkit": "3.1.1",
     "motion": "14.14.0",
     "three": "0.187.0"
   },
@@ -74,5 +74,10 @@
     "velopack": "1.2.161",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@electron/asar": {
+      "glob": "15.0.14"
+    }
   }
 }
